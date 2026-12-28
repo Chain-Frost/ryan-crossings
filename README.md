@@ -1,10 +1,15 @@
 # ryan-crossings
 
-Culvert alternatives, uncertainty, floodway assessment and solver adapters. This is an isolated migration candidate for [Ryan Tools #449](https://github.com/Chain-Frost/ryan-tools/issues/449). It has no authorised public release.
+Culvert alternatives, uncertainty analysis, floodway assessment and adapters for hydraulic solvers.
 
-## Use the local wheel
+This package is staged with the Ryan Tools migration.
+[Architecture and rollout status](https://github.com/Chain-Frost/ryan-tools/issues/449)
 
-With Python 3.11–3.15, place the five trial wheels and their third-party dependencies in a local wheelhouse. Select only the features you need. Ryan Tools selects all package-managed features.
+## Install from a local wheelhouse
+
+Use Python 3.11 through 3.15. Put the reviewed wheel and its dependencies for
+your platform and Python version in `wheelhouse`. The five Ryan specialist
+packages in this migration use version `26.12.28.1`.
 
 ```console
 python -m pip install --no-index --find-links ./wheelhouse "ryan-crossings==26.12.28.1"
@@ -12,22 +17,34 @@ python -m pip install --no-index --find-links ./wheelhouse "ryan-crossings==26.1
 
 ```python
 from ryan_crossings.functions.culvert import assess_scenario
+
 assert callable(assess_scenario)
 ```
 
-The base dependencies are ryan-core==26.12.28.1, ryan-culverts>=26.12.21.4. Install `ryan-crossings[full]` for all package-managed profiles.
+## Optional features
 
-| Profile | Requirements |
-|---|---|
-| `plotting` | `matplotlib` |
-| `spatial` | `geopandas`, `pandas` |
-| `tuflow-engines` | `run-hy8>=2026.12.27.3` |
-| `full` | `ryan-crossings[plotting,spatial,tuflow-engines]` |
+| Extra | Adds |
+| --- | --- |
+| `plotting` | Matplotlib plots and exports |
+| `spatial` | GeoPandas-backed TUFLOW attribute readers |
+| `tuflow-engines` | Selectable TUFLOW culvert adapter using run-hy8 |
+| `full` | All package-managed extras |
 
-Retain solver status, units and applicability. Delegate solving to ryan-culverts and native HY-8 operations to run-hy8. Keep spatial readers and plotting optional.
+To select an extra, use `ryan-crossings[full]==26.12.28.1` or replace `full` with the
+extra you need. Ryan Tools installs `[full]` for the specialist packages.
 
-## Validation and ownership
+## Validate the installed wheel
 
-Run `python -m pytest tests` with the full installed wheel and pytest. Use the shared test-data checkout at revision `b7fca6986abb870564452c6ed8f886461e2e8a10` under `tests/test_data` for file discovery tests. Core tests also need psutil. GIS tests may require external GDAL bindings. Native tools are qualified separately. The complete installer, copied wrappers, MCP, embedded initialiser and orchestration remain with Ryan Tools.
+Run these commands from the repository root in a clean environment with the base
+wheel installed.
+
+```console
+python -m pip check
+python -I ci/smoke.py
+```
+
+Install `pytest` alongside the wheel with `[full]` and run
+`python -m pytest -q tests` from the repository root. For native HY-8 parity
+checks, also provision the supported HY-8 application.
 
 See [LICENSE](LICENSE) and [NOTICES.md](NOTICES.md) before redistribution.
