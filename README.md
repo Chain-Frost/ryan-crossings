@@ -1,49 +1,33 @@
 # ryan-crossings
 
-Culvert alternatives, uncertainty, floodway assessment and solver adapters. This is a local migration rehearsal derived from Chain-Frost/ryan-tools at 28ea377a. It has no supported public release.
+Culvert alternatives, uncertainty, floodway assessment and solver adapters. This is an isolated migration candidate for [Ryan Tools #449](https://github.com/Chain-Frost/ryan-tools/issues/449). It has no authorised public release.
 
-Import `ryan_crossings` from Python 3.11 or later. Install the local wheel with its declared dependencies in a clean environment. Run `python -m pytest --import-mode=importlib tests` against the installed package. GDAL features require the corresponding native runtime and Python bindings. Ryan Tools owns the end-user scripts, orchestration and complete installation.
+## Use the local wheel
 
-## Included modules
+With Python 3.11–3.15, place the five trial wheels and their third-party dependencies in a local wheelhouse. Select only the features you need. Ryan Tools selects all package-managed features.
 
-- `ryan_crossings.classes.culvert.alternative`
-- `ryan_crossings.classes.culvert.candidate`
-- `ryan_crossings.classes.culvert.criteria`
-- `ryan_crossings.classes.culvert.crossing`
-- `ryan_crossings.classes.culvert.event`
-- `ryan_crossings.classes.culvert.project`
-- `ryan_crossings.classes.culvert.results`
-- `ryan_crossings.classes.culvert.scenario`
-- `ryan_crossings.classes.culvert.uncertainty`
-- `ryan_crossings.classes.culvert.uncertainty_results`
-- `ryan_crossings.classes.floodway.envelope`
-- `ryan_crossings.classes.floodway.models`
-- `ryan_crossings.classes.floodway.protection`
-- `ryan_crossings.classes.floodway.results`
-- `ryan_crossings.functions.culvert.adapter`
-- `ryan_crossings.functions.culvert.assessment`
-- `ryan_crossings.functions.culvert.candidate_generation`
-- `ryan_crossings.functions.culvert.config`
-- `ryan_crossings.functions.culvert.event_import`
-- `ryan_crossings.functions.culvert.export`
-- `ryan_crossings.functions.culvert.plotting`
-- `ryan_crossings.functions.culvert.survey_review`
-- `ryan_crossings.functions.culvert.tuflow_attributes`
-- `ryan_crossings.functions.culvert.tuflow_configuration`
-- `ryan_crossings.functions.culvert.tuflow_engines`
-- `ryan_crossings.functions.culvert.uncertainty`
-- `ryan_crossings.functions.culvert.uncertainty_evaluation`
-- `ryan_crossings.functions.culvert.uncertainty_export`
-- `ryan_crossings.functions.culvert.uncertainty_statistics`
-- `ryan_crossings.functions.floodway.adapter`
-- `ryan_crossings.functions.floodway.assessment`
-- `ryan_crossings.functions.floodway.config`
-- `ryan_crossings.functions.floodway.envelope`
-- `ryan_crossings.functions.floodway.export`
-- `ryan_crossings.functions.floodway.hec23`
-- `ryan_crossings.functions.floodway.hydraulics`
-- `ryan_crossings.functions.floodway.mrwa_protection`
+```console
+python -m pip install --no-index --find-links ./wheelhouse "ryan-crossings==0.0.0.dev0"
+```
 
-## Reproducing the trial
+```python
+from ryan_crossings.functions.culvert import assess_scenario
+assert callable(assess_scenario)
+```
 
-Use the accepted PyTUFLOW build from Ryan Tools at revision 14b4bc08fe016c1f5af28be49954008a56d23e64 for integration tests that exercise the batch validation API. Some tests require the shared Ryan Tools test data at commit b7fca6986abb870564452c6ed8f886461e2e8a10 under tests/test_data. Keep that data outside distributions. Native ASC_to_ASC and Windows-only checks remain separate.
+The base dependencies are ryan-core==0.0.0.dev0, ryan-culverts>=26.12.21.4. Install `ryan-crossings[full]` for all package-managed profiles.
+
+| Profile | Requirements |
+|---|---|
+| `plotting` | `matplotlib` |
+| `spatial` | `geopandas`, `pandas` |
+| `tuflow-engines` | `run-hy8>=2026.12.27.3` |
+| `full` | `ryan-crossings[plotting,spatial,tuflow-engines]` |
+
+Retain solver status, units and applicability. Delegate solving to ryan-culverts and native HY-8 operations to run-hy8. Keep spatial readers and plotting optional.
+
+## Validation and ownership
+
+Run `python -m pytest tests` with the full installed wheel and pytest. Use the shared test-data checkout at revision `b7fca6986abb870564452c6ed8f886461e2e8a10` under `tests/test_data` for file discovery tests. Core tests also need psutil. GIS tests may require external GDAL bindings. Native tools are qualified separately. The complete installer, copied wrappers, MCP, embedded initialiser and orchestration remain with Ryan Tools.
+
+See [LICENSE](LICENSE) and [NOTICES.md](NOTICES.md) before redistribution.
