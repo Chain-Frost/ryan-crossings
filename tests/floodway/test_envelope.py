@@ -1,6 +1,6 @@
 """Regression tests for floodway event-envelope governing-state selection."""
 
-from ryan_library.classes.floodway import (
+from ryan_crossings.classes.floodway import (
     FloodwayApplicabilityStatus,
     FloodwayAssessmentLayer,
     FloodwayZone,
@@ -8,8 +8,8 @@ from ryan_library.classes.floodway import (
     GoverningFloodwayDemand,
     RoadwaySegmentState,
 )
-from ryan_library.classes.floodway.envelope import FloodwayEnvelopeMetric
-from ryan_library.functions.floodway.envelope import build_floodway_event_envelope
+from ryan_crossings.classes.floodway.envelope import FloodwayEnvelopeMetric
+from ryan_crossings.functions.floodway.envelope import build_floodway_event_envelope
 
 
 def _candidate(

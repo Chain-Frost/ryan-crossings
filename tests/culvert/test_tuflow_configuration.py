@@ -2,8 +2,8 @@
 
 import pytest
 
-from ryan_library.classes.culvert import CulvertMaterialName
-from ryan_library.functions.culvert.tuflow_configuration import (
+from ryan_crossings.classes.culvert import CulvertMaterialName
+from ryan_crossings.functions.culvert.tuflow_configuration import (
     CircularCulvertConfiguration,
     CircularInletConfiguration,
     CulvertShapeName,

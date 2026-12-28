@@ -6,14 +6,14 @@ from pathlib import Path
 import pytest
 from culvert_solver import ManningChannelTailwater, TailwaterCondition
 
-from ryan_library.classes.culvert import (
+from ryan_crossings.classes.culvert import (
     CircularBarrelDefinition,
     RectangularBarrelDefinition,
     RoadwayDefinition,
     RoadwayProfileDefinition,
     RoadwaySurfaceName,
 )
-from ryan_library.functions.culvert.config import export_project_json, load_project, load_project_json
+from ryan_crossings.functions.culvert.config import export_project_json, load_project, load_project_json
 
 
 def test_load_project_json(tmp_path: Path) -> None:

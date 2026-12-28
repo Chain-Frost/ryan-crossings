@@ -2,8 +2,8 @@
 
 import pytest
 
-from ryan_library.classes.floodway import FloodwayApplicabilityStatus, FloodwayZone
-from ryan_library.functions.floodway import (
+from ryan_crossings.classes.floodway import FloodwayApplicabilityStatus, FloodwayZone
+from ryan_crossings.functions.floodway import (
     build_zone_demand,
     calculate_mrwa_submerged_pavement_velocity,
     calculate_mrwa_surface_velocity,

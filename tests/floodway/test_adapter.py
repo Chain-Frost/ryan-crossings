@@ -3,15 +3,15 @@
 import pytest
 from culvert_solver import CrossingHydraulicResult, RoadwayProfileWeir, calculate_roadway_overtopping
 
-from ryan_library.classes.culvert import (
+from ryan_crossings.classes.culvert import (
     RoadwayCrestPointDefinition,
     RoadwayProfileDefinition,
     RoadwaySurfaceName,
     ScenarioResult,
 )
-from ryan_library.classes.floodway import RoadwaySegmentState
-from ryan_library.functions.culvert import build_solver_roadway
-from ryan_library.functions.floodway import build_floodway_scenario_hydraulics
+from ryan_crossings.classes.floodway import RoadwaySegmentState
+from ryan_crossings.functions.culvert import build_solver_roadway
+from ryan_crossings.functions.floodway import build_floodway_scenario_hydraulics
 
 
 def test_profile_roadway_definition_builds_public_solver_profile() -> None:

@@ -4,7 +4,7 @@ import csv
 import json
 from pathlib import Path
 
-from ryan_library.classes.floodway import (
+from ryan_crossings.classes.floodway import (
     FloodwayApplicabilityStatus,
     FloodwayAssessmentLayer,
     FloodwayZone,
@@ -12,8 +12,8 @@ from ryan_library.classes.floodway import (
     GoverningFloodwayDemand,
     RoadwaySegmentState,
 )
-from ryan_library.functions.floodway.envelope import build_floodway_event_envelope
-from ryan_library.functions.floodway.export import (
+from ryan_crossings.functions.floodway.envelope import build_floodway_event_envelope
+from ryan_crossings.functions.floodway.export import (
     export_floodway_envelope_json,
     export_floodway_governors_csv,
 )

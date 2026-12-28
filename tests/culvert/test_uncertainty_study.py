@@ -8,8 +8,8 @@ from culvert_solver import (
     UniformParameterSpec,
 )
 
-from ryan_library.classes.culvert import UncertaintySamplingMode, UncertaintyStudy
-from ryan_library.functions.culvert import generate_study_samples
+from ryan_crossings.classes.culvert import UncertaintySamplingMode, UncertaintyStudy
+from ryan_crossings.functions.culvert import generate_study_samples
 
 
 def _source() -> SourceReference:

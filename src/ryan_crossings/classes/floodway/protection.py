@@ -3,7 +3,8 @@
 from dataclasses import dataclass, field
 from functools import partial
 
-from ...functions.numeric_validation import nonnegative_float
+from ryan_core.functions.numeric_validation import nonnegative_float
+
 from .models import FloodwayApplicabilityStatus, FloodwayAssessmentLayer
 
 _nonnegative = partial(nonnegative_float, requirement="finite and non-negative")

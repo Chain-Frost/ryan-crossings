@@ -2,8 +2,9 @@
 
 from dataclasses import dataclass, field
 
-from ...functions.hydrology.units import Quantity
-from ...functions.numeric_validation import finite_float, nonnegative_float
+from ryan_core.functions.engineering_units import Quantity
+from ryan_core.functions.numeric_validation import finite_float, nonnegative_float
+
 from .models import (
     FloodwayApplicabilityStatus,
     FloodwayAssessmentLayer,

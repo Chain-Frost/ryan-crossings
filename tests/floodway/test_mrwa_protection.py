@@ -2,10 +2,10 @@
 
 import pytest
 
-from ryan_library.classes.floodway import FloodwayApplicabilityStatus
-from ryan_library.functions.floodway import select_mrwa_rock_slope_protection
-from ryan_library.functions.floodway.export import mrwa_rock_protection_record
-from ryan_library.functions.floodway.mrwa_protection import review_mrwa_rock_slope_protection
+from ryan_crossings.classes.floodway import FloodwayApplicabilityStatus
+from ryan_crossings.functions.floodway import select_mrwa_rock_slope_protection
+from ryan_crossings.functions.floodway.export import mrwa_rock_protection_record
+from ryan_crossings.functions.floodway.mrwa_protection import review_mrwa_rock_slope_protection
 
 
 @pytest.mark.parametrize(

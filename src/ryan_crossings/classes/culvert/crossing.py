@@ -7,8 +7,7 @@ from itertools import pairwise
 from typing import TypeAlias
 
 from culvert_solver import CspCorrugation, SourceReference
-
-from ...functions.numeric_validation import finite_float, positive_float
+from ryan_core.functions.numeric_validation import finite_float, positive_float
 
 _positive = partial(positive_float, requirement="finite and strictly positive")
 

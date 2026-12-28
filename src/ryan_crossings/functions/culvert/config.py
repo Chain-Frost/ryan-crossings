@@ -20,6 +20,13 @@ from culvert_solver import (
     TrapezoidalChannel,
     UniformParameterSpec,
 )
+from ryan_core.functions.configuration_fields import optional_number as _optional_number
+from ryan_core.functions.configuration_fields import reject_unknown as _reject_unknown
+from ryan_core.functions.configuration_fields import require_array as _list
+from ryan_core.functions.configuration_fields import require_integer as _integer
+from ryan_core.functions.configuration_fields import require_mapping as _mapping
+from ryan_core.functions.configuration_fields import require_number as _number
+from ryan_core.functions.configuration_fields import require_text as _text
 
 from ...classes.culvert.alternative import Alternative
 from ...classes.culvert.criteria import DesignCriteria
@@ -39,13 +46,6 @@ from ...classes.culvert.crossing import (
 from ...classes.culvert.project import CulvertProject
 from ...classes.culvert.scenario import Scenario
 from ...classes.culvert.uncertainty import UncertaintyParameterSpec, UncertaintySamplingMode, UncertaintyStudy
-from ..configuration_fields import optional_number as _optional_number
-from ..configuration_fields import reject_unknown as _reject_unknown
-from ..configuration_fields import require_array as _list
-from ..configuration_fields import require_integer as _integer
-from ..configuration_fields import require_mapping as _mapping
-from ..configuration_fields import require_number as _number
-from ..configuration_fields import require_text as _text
 
 SCHEMA_VERSION = 1
 

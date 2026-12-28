@@ -2,7 +2,7 @@
 
 import pytest
 
-from ryan_library.functions.floodway import evaluate_hec23_overtopping_riprap, hec23_overtopping_riprap_d50
+from ryan_crossings.functions.floodway import evaluate_hec23_overtopping_riprap, hec23_overtopping_riprap_d50
 
 _COMMON = {
     "unit_discharge": 0.186,

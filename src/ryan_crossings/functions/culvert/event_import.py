@@ -2,8 +2,9 @@
 
 from pathlib import Path
 
+from ryan_core.functions.csv_safety import read_csv_structure
+
 from ...classes.culvert.event import EventDefinition
-from ..csv_safety import read_csv_structure
 
 _FIELDS: set[str] = {
     "name",

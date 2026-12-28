@@ -5,9 +5,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from ryan_library.classes.culvert import CulvertMaterialName
-from ryan_library.functions.culvert import tuflow_attributes
-from ryan_library.functions.culvert.tuflow_configuration import (
+from ryan_crossings.classes.culvert import CulvertMaterialName
+from ryan_crossings.functions.culvert import tuflow_attributes
+from ryan_crossings.functions.culvert.tuflow_configuration import (
     CircularCulvertConfiguration,
     CircularInletConfiguration,
     TuflowLossParameters,
@@ -137,7 +137,7 @@ def test_parse_culvert_material_aliases(value: str, expected: CulvertMaterialNam
     ],
 )
 def test_parse_inlet_aliases(value: str, expected: CircularInletConfiguration) -> None:
-    from ryan_library.functions.culvert.tuflow_configuration import parse_circular_inlet_configuration
+    from ryan_crossings.functions.culvert.tuflow_configuration import parse_circular_inlet_configuration
 
     assert parse_circular_inlet_configuration(value) is expected
 

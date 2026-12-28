@@ -2,8 +2,8 @@
 
 import pytest
 
-from ryan_library.classes.floodway import FloodwayZone
-from ryan_library.functions.floodway import calculate_mrwa_surface_velocity, mrwa_steady_state_velocity
+from ryan_crossings.classes.floodway import FloodwayZone
+from ryan_crossings.functions.floodway import calculate_mrwa_surface_velocity, mrwa_steady_state_velocity
 
 
 @pytest.mark.parametrize(

@@ -3,8 +3,8 @@
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from ...functions.hydrology.units import Quantity
-from ...functions.numeric_validation import finite_float, nonnegative_float, positive_float
+from ryan_core.functions.engineering_units import Quantity
+from ryan_core.functions.numeric_validation import finite_float, nonnegative_float, positive_float
 
 
 class FloodwayZone(StrEnum):

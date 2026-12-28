@@ -4,8 +4,7 @@ from dataclasses import dataclass
 from math import isfinite
 
 from culvert_solver import TailwaterBoundary, TailwaterInput
-
-from ...functions.numeric_validation import finite_float, positive_float
+from ryan_core.functions.numeric_validation import finite_float, positive_float
 
 
 def _validate_aep(value: float | None) -> float | None:

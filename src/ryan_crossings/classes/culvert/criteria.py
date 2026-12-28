@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from ...functions.numeric_validation import finite_float
+from ryan_core.functions.numeric_validation import finite_float
 
 
 def _optional_limit(value: float | None, name: str, *, nonnegative: bool = False) -> float | None:
