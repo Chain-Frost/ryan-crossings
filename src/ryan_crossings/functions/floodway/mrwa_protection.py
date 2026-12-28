@@ -10,23 +10,23 @@ MRWA_CURRENT_FLOODWAY_GUIDANCE_SOURCE_ID = "MRWA-FLOODWAYS-V3-2023-06-12"
 MRWA_CURRENT_FLOODWAY_GUIDANCE: tuple[tuple[str, str], ...] = (
     (
         "pavement_protection_extent",
-        "Extend cement-stabilised pavement to the 1% AEP water level or the vertical-crest VPI, whichever is lower.",
+        "For cement-stabilised pavement, use the lower of the vertical-crest VPI and the 1% AEP water level as the limit.",
     ),
     (
         "embankment_protection_extent",
-        "Extend embankment scour protection beyond the floodway design length; 2% AEP is the desirable water-level extent.",
+        "Protect the embankment past the design length of the floodway. Prefer coverage to the 2% AEP water level.",
     ),
     (
         "trafficability",
-        "The floodway is to remain trafficable for flows up to the nominated design AEP.",
+        "Check that traffic can cross the floodway through the nominated design AEP event.",
     ),
     (
         "approach_containment",
-        "Flows up to 2% AEP are to remain contained within the floodway approach without spilling elsewhere along the road.",
+        "Check approach containment through the 2% AEP event so flows do not spill onto other sections of road.",
     ),
     (
         "relief_culvert",
-        "Provide a relief culvert at the natural low point where needed to drain perennial or frequent flows and avoid ponding.",
+        "If frequent or perennial flows would pond, provide drainage through a relief culvert at the natural low point.",
     ),
 )
 
