@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "ryan-crossings"
+version = "0.0.0.dev0"
+description = "Culvert alternatives, uncertainty, floodway assessment and solver adapters"
+readme = "README.md"
+license = "SUL-1.0"
+requires-python = ">=3.11"
+dependencies = ["ryan-engineering-core", "numpy", "scipy", "ryan-culverts>=26.12.21.4", "run-hy8>=2026.12.27.3", "matplotlib", "pandas", "geopandas"]
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.setuptools.package-data]
+"*" = ["*.json"]
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+markers = ["slow: optional longer-running integration checks"]
