@@ -1,5 +1,7 @@
 """Focused tests for the initial floodway hydraulic-demand primitives."""
 
+from math import sqrt
+
 import pytest
 
 from ryan_crossings.classes.floodway import FloodwayApplicabilityStatus, FloodwayZone
@@ -8,6 +10,7 @@ from ryan_crossings.functions.floodway import (
     calculate_mrwa_submerged_pavement_velocity,
     calculate_mrwa_surface_velocity,
     dynamic_pressure,
+    froude_number_rectangular,
     momentum_flux_per_width,
     mrwa_appendix_submergence_reached,
     mrwa_figure_4_6_k,
@@ -16,6 +19,7 @@ from ryan_crossings.functions.floodway import (
     mrwa_steady_state_velocity,
     mrwa_transition_submergence_ratio,
     rectangular_critical_depth,
+    velocity_head,
 )
 
 
@@ -142,6 +146,47 @@ def test_physical_demands_remain_separate_quantities() -> None:
 def test_rectangular_critical_depth_is_diagnostic_primitive() -> None:
     assert rectangular_critical_depth(0.0) == 0.0
     assert rectangular_critical_depth(2.0) == pytest.approx((4.0 / 9.80665) ** (1.0 / 3.0))
+
+
+@pytest.mark.parametrize(("expected_depth_m", "gravity_ms2"), [(0.5, 9.80665), (2.0, 12.0)])
+def test_rectangular_specific_energy_has_critical_minimum(expected_depth_m: float, gravity_ms2: float) -> None:
+    # At critical flow the mean velocity equals the long-wave speed.
+    unit_discharge = expected_depth_m * sqrt(gravity_ms2 * expected_depth_m)
+    critical_depth = rectangular_critical_depth(unit_discharge, gravity=gravity_ms2)
+    critical_velocity = unit_discharge / critical_depth
+
+    assert critical_depth == pytest.approx(expected_depth_m, rel=1e-12)
+    assert froude_number_rectangular(critical_velocity, critical_depth, gravity=gravity_ms2) == pytest.approx(1.0)
+    assert velocity_head(critical_velocity, gravity=gravity_ms2) == pytest.approx(expected_depth_m / 2.0)
+
+    shallow = mrwa_specific_energy(unit_discharge, 2.0 * critical_velocity, gravity=gravity_ms2)
+    critical = mrwa_specific_energy(unit_discharge, critical_velocity, gravity=gravity_ms2)
+    deep = mrwa_specific_energy(unit_discharge, critical_velocity / 2.0, gravity=gravity_ms2)
+
+    assert (shallow, critical, deep) == pytest.approx(
+        (2.5 * expected_depth_m, 1.5 * expected_depth_m, 2.125 * expected_depth_m), rel=1e-12
+    )
+    assert critical < min(shallow, deep)
+
+
+def test_rectangular_alternate_depths_have_equal_energy_and_opposite_flow_regimes() -> None:
+    # At depths of 1 m and 2 m, q²/(2g) = 4/3 m³ makes the specific energies equal.
+    gravity_ms2 = 9.80665
+    unit_discharge = sqrt(8.0 * gravity_ms2 / 3.0)
+    shallow_depth = 1.0
+    deep_depth = 2.0
+    shallow_velocity = unit_discharge / shallow_depth
+    deep_velocity = unit_discharge / deep_depth
+
+    shallow_energy = mrwa_specific_energy(unit_discharge, shallow_velocity, gravity=gravity_ms2)
+    deep_energy = mrwa_specific_energy(unit_discharge, deep_velocity, gravity=gravity_ms2)
+    shallow_froude = froude_number_rectangular(shallow_velocity, shallow_depth, gravity=gravity_ms2)
+    deep_froude = froude_number_rectangular(deep_velocity, deep_depth, gravity=gravity_ms2)
+
+    assert (shallow_energy, deep_energy) == pytest.approx((7.0 / 3.0, 7.0 / 3.0), rel=1e-12)
+    assert (shallow_froude, deep_froude) == pytest.approx((sqrt(8.0 / 3.0), sqrt(1.0 / 3.0)), rel=1e-12)
+    assert deep_froude < 1.0 < shallow_froude
+    assert shallow_depth < rectangular_critical_depth(unit_discharge, gravity=gravity_ms2) < deep_depth
 
 
 def test_mrwa_submerged_pavement_velocity_uses_q_over_downstream_depth() -> None:
