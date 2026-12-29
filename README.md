@@ -2,6 +2,10 @@
 
 Culvert alternatives, uncertainty analysis, floodway assessment and adapters for hydraulic solvers.
 
+[Install](#install-from-pypi) · [Example](#assess-a-design-flow) ·
+[Extras](#optional-features) · [Report exports](#tuflow-maximums-and-report-exports) ·
+[Offline install](#install-offline) · [Validation and related projects](#validation-and-related-projects)
+
 ## Install from PyPI
 
 Use Python 3.11 or later. The CI runtime matrix covers Python 3.11, 3.13 and 3.15.
@@ -10,13 +14,41 @@ Use Python 3.11 or later. The CI runtime matrix covers Python 3.11, 3.13 and 3.1
 python -m pip install ryan-crossings
 ```
 
-See [release 26.12.28.1 on PyPI](https://pypi.org/project/ryan-crossings/26.12.28.1/) for release files and metadata.
+See [ryan-crossings on PyPI](https://pypi.org/project/ryan-crossings/) for release files and metadata.
+
+## Assess a design flow
 
 ```python
-from ryan_crossings.functions.culvert import assess_scenario
+from culvert_solver import solve_crossing_hydraulics
 
-assert callable(assess_scenario)
+from ryan_crossings.classes.culvert import (
+    CircularBarrelDefinition,
+    CrossingDefinition,
+    CulvertGroupDefinition,
+    DesignCriteria,
+    ScenarioResult,
+)
+from ryan_crossings.functions.culvert import assess_scenario
+from ryan_crossings.functions.culvert.adapter import build_solver_crossing
+
+barrel = CircularBarrelDefinition(
+    diameter_mm=1200, length=40, inlet_invert=10.0, outlet_invert=9.5, roughness=0.013,
+)
+crossing = CrossingDefinition("Example", (CulvertGroupDefinition("Pipe", barrel),))
+hydraulics = solve_crossing_hydraulics(
+    build_solver_crossing(crossing), total_discharge=1.0, tailwater=9.9,
+)
+result = ScenarioResult(crossing.name, "Design", hydraulics)
+criteria = DesignCriteria(maximum_headwater_elevation=12.0)
+print(hydraulics.headwater_elevation, hydraulics.status)
+print(assess_scenario(result, crossing, criteria))
 ```
+
+This synthetic case uses metres for length and elevations, millimetres for
+pipe diameter and m³/s for discharge. Tailwater is an elevation on the same
+datum as the inverts and the headwater limit. Before accepting a result,
+review solver status, `result.warning_codes` and `result.applicability_codes`
+alongside any failed criteria. This assessment checks a supplied design flow.
 
 ## Optional features
 
@@ -52,9 +84,14 @@ python -m pip install --no-index --find-links ./wheelhouse "ryan-crossings"
 Add an extra inside the package requirement when needed, for example
 `ryan-crossings[full]`.
 
-## API and development
+## Validation and related projects
 
-This repository owns the assessment and adapter interfaces. Solver implementations belong in [ryan-culverts](https://github.com/Chain-Frost/ryan-culverts) and [run-hy8](https://github.com/Chain-Frost/run-hy8). The [source API](src/ryan_crossings/functions/culvert) uses the `ryan_crossings` namespace.
+This repository owns the [assessment and adapter interfaces](src/ryan_crossings/functions/culvert).
+[ryan-culverts](https://github.com/Chain-Frost/ryan-culverts) owns the hydraulic solver,
+and [run-hy8](https://github.com/Chain-Frost/run-hy8) owns the HY-8 project and execution APIs.
+For design-flow estimation or frequency comparisons upstream of a crossing
+assessment, see [ryan-hydrology](https://github.com/Chain-Frost/ryan-hydrology)
+and [FFA Toolkit](https://github.com/Chain-Frost/ffa-toolkit).
 [Ryan Tools](https://github.com/Chain-Frost/ryan-tools) owns full workflows, scripts, MCP integration and
 legacy import compatibility. See the [compatibility map](https://github.com/Chain-Frost/ryan-tools/blob/main/repo-scripts/migration/compatibility-map.tsv)
 for existing imports and their owners.
