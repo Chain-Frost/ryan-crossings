@@ -205,3 +205,22 @@ def test_mrwa_source_thresholds_remain_distinct() -> None:
     assert not mrwa_simplified_free_flow_applicable(0.76)
     assert not mrwa_appendix_submergence_reached(0.799)
     assert mrwa_appendix_submergence_reached(0.8)
+
+
+@pytest.mark.parametrize("density_kg_m3", [1000.0, 1025.0])
+def test_rectangular_jump_balances_momentum_and_dissipates_specific_energy(density_kg_m3: float) -> None:
+    # Conjugate depths 1 m and 3 m require q²/g = y1 y2 (y1 + y2)/2 = 6 m³.
+    # The specific force on each side is 6.5 m². The independent jump loss
+    # (y2 - y1)³ / (4 y1 y2) is 2/3 m.
+    gravity = 9.80665
+    discharge = sqrt(6.0 * gravity)
+    upstream_velocity = discharge
+    downstream_velocity = discharge / 3.0
+    for depth, velocity in ((1.0, upstream_velocity), (3.0, downstream_velocity)):
+        flux = momentum_flux_per_width(discharge, velocity, density=density_kg_m3)
+        hydrostatic_force = density_kg_m3 * gravity * depth**2 / 2.0
+        assert flux + hydrostatic_force == pytest.approx(6.5 * density_kg_m3 * gravity, rel=1e-12)
+
+    upstream_energy = mrwa_specific_energy(discharge, upstream_velocity, gravity=gravity)
+    downstream_energy = mrwa_specific_energy(discharge, downstream_velocity, gravity=gravity)
+    assert upstream_energy - downstream_energy == pytest.approx(2.0 / 3.0, rel=1e-12)
