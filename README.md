@@ -46,11 +46,11 @@ Python version in `wheelhouse`. Provision any native or separately managed
 requirements for the features you use.
 
 ```console
-python -m pip install --no-index --find-links ./wheelhouse "ryan-crossings==26.12.28.1"
+python -m pip install --no-index --find-links ./wheelhouse "ryan-crossings"
 ```
 
 Add an extra inside the package requirement when needed, for example
-`ryan-crossings[full]==26.12.28.1`.
+`ryan-crossings[full]`.
 
 ## API and development
 
@@ -62,3 +62,33 @@ for existing imports and their owners.
 See [AGENTS.md](AGENTS.md) for installed-wheel validation and the
 [CI workflow](.github/workflows/ryan-crossings-ci.yml) for exact job setup.
 See [LICENSE](LICENSE) and [NOTICES.md](NOTICES.md) before redistribution.
+
+## TUFLOW maximums and report exports
+
+Install `ryan-crossings[tuflow-engines]` for the HY-8 project builder.
+The bridge and its tests originate in Chain-Frost/ryan-tools at
+`9aeebdbe8369013bf340f6aceb11340a34860635`.
+
+```python
+from ryan_crossings.functions.culvert.run_hy8_bridge import maximums_dataframe_to_project
+
+project = maximums_dataframe_to_project(maximums, project_title="Design flows")
+```
+
+Supply a pandas DataFrame with SI flow, geometry and tailwater. Display units
+do not change authored values. The builder uses the supplied Manning roughness
+or retains the HY-8 default and records its source. The engine comparison
+adapter uses an explicit roughness and a high crest to isolate barrel flow.
+The project builder derives a roadway from the input elevations and options.
+Compare the two sets of roadway assumptions before interpreting results.
+
+The scenario, rating, uncertainty, uncertainty summary and floodway governor
+CSV exports preserve machine text by default. Use `spreadsheet_safe=True` for
+an analyst copy that escapes formula-like strings with Ryan Core. Both modes
+keep signed numerical values and the existing column order. A report replaces
+its destination only after all rows have been written successfully.
+
+Run HY-8 2026.12.29.1 or later validates the six-decimal cfs representation
+of minimum, design and maximum flows. The bridge applies this rule to custom
+range builders as well as default ranges. User-defined flow sequences retain
+their own validation rules.

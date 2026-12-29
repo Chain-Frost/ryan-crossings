@@ -10,7 +10,7 @@ license = "SUL-1.0"
 license-files = ["LICENSE", "NOTICES.md"]
 requires-python = ">=3.11"
 dependencies = [
-  "ryan-core==26.12.28.1",
+  "ryan-core>=26.12.28.1",
   "ryan-culverts>=26.12.21.4",
 ]
 
@@ -23,7 +23,7 @@ spatial = [
   "pandas",
 ]
 tuflow-engines = [
-  "run-hy8>=2026.12.27.3",
+  "run-hy8>=2026.12.29.1",
 ]
 full = ["ryan-crossings[plotting,spatial,tuflow-engines]"]
 

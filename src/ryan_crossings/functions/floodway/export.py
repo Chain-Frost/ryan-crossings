@@ -1,6 +1,6 @@
 """Machine-readable exports for floodway assessment results."""
 
-import csv
+import csv as csv  # noqa: PLC0414 - preserve published module re-export
 import json
 from collections.abc import Sequence
 from pathlib import Path
@@ -17,6 +17,7 @@ from ...classes.floodway import (
     MrwaSurfaceVelocityResult,
     RoadwaySegmentState,
 )
+from .._csv import report_rows as _report_rows
 from .mrwa_protection import (
     MRWA_CURRENT_FLOODWAY_GUIDANCE,
     MRWA_CURRENT_FLOODWAY_GUIDANCE_SOURCE_ID,
@@ -287,7 +288,9 @@ def export_floodway_envelope_json(envelope: FloodwayEventEnvelope, path: Path) -
     return target
 
 
-def export_floodway_governors_csv(envelope: FloodwayEventEnvelope, path: Path) -> Path:
+def export_floodway_governors_csv(
+    envelope: FloodwayEventEnvelope, path: Path, *, spreadsheet_safe: bool = False
+) -> Path:
     """Write one compact summary row per governing zone/metric combination."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -317,9 +320,7 @@ def export_floodway_governors_csv(envelope: FloodwayEventEnvelope, path: Path) -
         "assessment_layer",
         "source_id",
     ]
-    with target.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fieldnames)
-        writer.writeheader()
+    with _report_rows(target, fieldnames, spreadsheet_safe=spreadsheet_safe) as write_row:
         for governor in envelope.governors:
             demand = floodway_zone_demand_record(governor.demand)
             evidence = _hydraulic_evidence_record(
@@ -329,7 +330,7 @@ def export_floodway_governors_csv(envelope: FloodwayEventEnvelope, path: Path) -
                 tailwater_elevation=governor.tailwater_elevation,
                 flow_state=governor.flow_state,
             )
-            writer.writerow(
+            write_row(
                 {
                     "zone": governor.zone.value,
                     "metric": governor.metric.value,
