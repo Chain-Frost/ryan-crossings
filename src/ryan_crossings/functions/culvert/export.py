@@ -1,6 +1,6 @@
 """Machine-readable exports for culvert workflow results."""
 
-import csv
+import csv  # noqa: F401 - retained for the published Ryan Tools compatibility surface
 import json
 from collections.abc import Iterable
 from pathlib import Path
@@ -25,6 +25,7 @@ from ...classes.culvert.crossing import (
     RoadwayProfileDefinition,
 )
 from ...classes.culvert.results import CandidateAssessment, CrossingRatingResult, DesignResult, ScenarioResult
+from .._csv import report_rows as _report_rows
 from .config import design_criteria_record as design_criteria_record  # noqa: PLC0414 - preserve the export API
 
 
@@ -334,7 +335,9 @@ def export_scenario_results_json(results: Iterable[ScenarioResult], path: Path) 
     return target
 
 
-def export_scenario_results_csv(results: Iterable[ScenarioResult], path: Path) -> Path:
+def export_scenario_results_csv(
+    results: Iterable[ScenarioResult], path: Path, *, spreadsheet_safe: bool = False
+) -> Path:
     """Write one stable summary row per scenario result as CSV."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -359,14 +362,12 @@ def export_scenario_results_csv(results: Iterable[ScenarioResult], path: Path) -
         "warning_codes",
         "applicability_codes",
     ]
-    with target.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fieldnames)
-        writer.writeheader()
+    with _report_rows(target, fieldnames, spreadsheet_safe=spreadsheet_safe) as write_row:
         for result in results:
             row = scenario_result_record(result)
             row["warning_codes"] = ";".join(result.warning_codes)
             row["applicability_codes"] = ";".join(result.applicability_codes)
-            writer.writerow({name: row[name] for name in fieldnames})
+            write_row({name: row[name] for name in fieldnames})
     return target
 
 
@@ -431,7 +432,7 @@ def export_crossing_rating_json(result: CrossingRatingResult, path: Path) -> Pat
     return target
 
 
-def export_crossing_rating_csv(result: CrossingRatingResult, path: Path) -> Path:
+def export_crossing_rating_csv(result: CrossingRatingResult, path: Path, *, spreadsheet_safe: bool = False) -> Path:
     """Write stable scalar rating-curve fields and warning codes as CSV."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -449,11 +450,9 @@ def export_crossing_rating_csv(result: CrossingRatingResult, path: Path) -> Path
         "warning_codes",
         "tailwater_method",
     ]
-    with target.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fieldnames)
-        writer.writeheader()
+    with _report_rows(target, fieldnames, spreadsheet_safe=spreadsheet_safe) as write_row:
         for point in result.rating_curve.points:
-            writer.writerow(
+            write_row(
                 {
                     "crossing": result.crossing_name,
                     "discharge_m3s": point.discharge,

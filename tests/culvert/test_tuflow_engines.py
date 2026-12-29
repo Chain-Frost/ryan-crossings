@@ -4,6 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock
 
+import pandas as pd
 import pytest
 from culvert_solver import (
     CIRCULAR_CMP_HEADWALL,
@@ -18,6 +19,7 @@ from run_hy8.hydraulics import FlowSearchError
 
 from ryan_crossings.classes.culvert import CulvertMaterialName
 from ryan_crossings.functions.culvert import tuflow_engines as engine_module
+from ryan_crossings.functions.culvert.run_hy8_bridge import maximums_dataframe_to_project
 from ryan_crossings.functions.culvert.tuflow_configuration import (
     CircularCulvertConfiguration,
     CircularInletConfiguration,
@@ -450,3 +452,51 @@ def test_tuflow_entry_loss_above_one_preserves_raw_and_clips_effective(
     definition = replace(concrete_crossing, losses=raw)
     crossing = engine_module._solver_crossing(definition)  # pyright: ignore[reportPrivateUsage]
     assert crossing.groups[0].barrel.entrance_loss_coefficient == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize(
+    ("material", "alias", "n"),
+    [(CulvertMaterialName.CONCRETE_PIPE, "RCP", 0.013), (CulvertMaterialName.CORRUGATED_STEEL, "CSP", 0.027)],
+)
+def test_maximums_and_both_engines_share_si_barrel_inputs(
+    concrete_crossing: TuflowCircularCulvert, material: CulvertMaterialName, alias: str, n: float
+) -> None:
+    """Compare constructed models before any native executable or headwater calculation."""
+    config = replace(concrete_crossing.configuration, material=material)
+    definition = replace(concrete_crossing, configuration=config, roughness_manning_n=n)
+    group = engine_module._solver_crossing(definition).groups[0]  # pyright: ignore[reportPrivateUsage]
+    _, crossing = engine_module._hy8_crossing(definition, tailwater_elevation_m=10.0, seed_discharge_m3s=6.0)  # pyright: ignore[reportPrivateUsage]
+    exported = maximums_dataframe_to_project(
+        pd.DataFrame(
+            [
+                {
+                    "internalName": "Run1",
+                    "Chan ID": "C01",
+                    "Q": 6.0,
+                    "DS_h": 10.0,
+                    "DS Invert": 9.5,
+                    "US Invert": 10.0,
+                    "Height": 1.2,
+                    "Length": 40.0,
+                    "Type": "C",
+                    "Num_barrels": 3,
+                    "n or Cd": n,
+                    "Material": alias,
+                    "Inlet Configuration": "square-edge-with-headwall",
+                }
+            ]
+        ),
+        project_title="Example",
+    ).crossings[0]
+    solver = group.barrel
+    for barrel in (crossing.culverts[0], exported.culverts[0]):
+        assert barrel.number_of_barrels == group.quantity == 3
+        assert barrel.span == barrel.rise == solver.geometry.span == 1.2
+        assert barrel.outlet_invert_station - barrel.inlet_invert_station == solver.length == 40.0
+        assert barrel.inlet_invert_elevation == solver.inlet_invert == 10.0
+        assert barrel.outlet_invert_elevation == solver.outlet_invert == 9.5
+        assert barrel.manning_n_top == barrel.manning_n_bottom == solver.roughness == n
+    assert crossing.culverts[0].material is exported.culverts[0].material
+    assert crossing.culverts[0].inlet_configuration is exported.culverts[0].inlet_configuration
+    assert crossing.roadway.elevations == [60.0, 60.0]
+    assert exported.roadway.elevations != crossing.roadway.elevations

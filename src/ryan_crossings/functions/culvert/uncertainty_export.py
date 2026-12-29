@@ -1,6 +1,6 @@
 """Auditable CSV and JSON exports for application-level hydraulic studies."""
 
-import csv
+import csv  # noqa: F401 - retained for the published Ryan Tools compatibility surface
 import json
 from dataclasses import asdict
 from importlib.metadata import PackageNotFoundError, version
@@ -19,6 +19,7 @@ from culvert_solver import (
 
 from ...classes.culvert.project import CulvertProject
 from ...classes.culvert.uncertainty_results import StudyEvaluation, StudySummary, UncertaintyStudyResult
+from .._csv import report_rows as _report_rows
 from .config import uncertainty_study_record
 from .export import crossing_definition_record, design_criteria_record, scenario_result_record
 
@@ -152,7 +153,7 @@ def export_uncertainty_json(result: UncertaintyStudyResult, path: Path) -> Path:
     return target
 
 
-def export_uncertainty_csv(result: UncertaintyStudyResult, path: Path) -> Path:
+def export_uncertainty_csv(result: UncertaintyStudyResult, path: Path, *, spreadsheet_safe: bool = False) -> Path:
     """Write one row per evaluation, including failed and excluded outcomes."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -177,9 +178,7 @@ def export_uncertainty_csv(result: UncertaintyStudyResult, path: Path) -> Path:
         "applicability_notices_json",
         "failure_json",
     )
-    with target.open("w", newline="", encoding="utf-8") as stream:
-        writer: csv.DictWriter[str] = csv.DictWriter(stream, fieldnames=fields)
-        writer.writeheader()
+    with _report_rows(target, fields, spreadsheet_safe=spreadsheet_safe) as write_row:
         for evaluation in result.evaluations:
             record = study_evaluation_record(evaluation)
             hydraulic = None if evaluation.result is None else evaluation.result.hydraulic_result
@@ -212,37 +211,34 @@ def export_uncertainty_csv(result: UncertaintyStudyResult, path: Path) -> Path:
                 applicability_notices_json=json.dumps(detail.get("applicability_notices", []), allow_nan=False),
                 failure_json=json.dumps(record["failure"], allow_nan=False),
             )
-            writer.writerow(row)
+            write_row(row)
     return target
 
 
-def export_uncertainty_summary_csv(result: UncertaintyStudyResult, path: Path) -> Path:
+def export_uncertainty_summary_csv(
+    result: UncertaintyStudyResult, path: Path, *, spreadsheet_safe: bool = False
+) -> Path:
     """Write a row per metric and selected scenario, with denominators and percentiles."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", newline="", encoding="utf-8") as stream:
-        fields: tuple[str, ...] = (
-            "study",
-            "crossing",
-            "scenario",
-            "alternative",
-            "evaluation_count",
-            "eligible_count",
-            "status_counts_json",
-            "metric",
-            "unit",
-            "count",
-            "minimum",
-            "maximum",
-            "mean",
-            "percentiles_json",
-            "maximum_sample_id",
-        )
-        writer: csv.DictWriter[str] = csv.DictWriter(
-            stream,
-            fieldnames=fields,
-        )
-        writer.writeheader()
+    fields: tuple[str, ...] = (
+        "study",
+        "crossing",
+        "scenario",
+        "alternative",
+        "evaluation_count",
+        "eligible_count",
+        "status_counts_json",
+        "metric",
+        "unit",
+        "count",
+        "minimum",
+        "maximum",
+        "mean",
+        "percentiles_json",
+        "maximum_sample_id",
+    )
+    with _report_rows(target, fields, spreadsheet_safe=spreadsheet_safe) as write_row:
         for summary in result.summaries:
             for metric in summary.metrics:
                 row = asdict(metric)
@@ -256,5 +252,5 @@ def export_uncertainty_summary_csv(result: UncertaintyStudyResult, path: Path) -
                     eligible_count=summary.eligible_count,
                     status_counts_json=json.dumps(dict(summary.status_counts)),
                 )
-                writer.writerow(row)
+                write_row(row)
     return target

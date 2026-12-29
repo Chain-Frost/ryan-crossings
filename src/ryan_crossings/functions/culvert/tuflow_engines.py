@@ -47,6 +47,7 @@ from ...classes.culvert import (
     CulvertGroupDefinition,
     CulvertMaterialName,
 )
+from ._hy8_barrel import set_profile as _set_profile
 from .adapter import build_solver_crossing
 from .tuflow_configuration import (
     CircularCulvertConfiguration,
@@ -427,15 +428,16 @@ def _hy8_crossing(
         shape=Hy8Shape.CIRCLE,
         material=material,
         number_of_barrels=definition.barrels,
-        inlet_invert_station=0.0,
-        inlet_invert_elevation=definition.inlet_invert_m,
-        outlet_invert_station=definition.length_m,
-        outlet_invert_elevation=definition.outlet_invert_m,
         inlet_type=InletType.STRAIGHT,
         inlet_configuration=inlet_configuration,
     )
-    barrel.manning_n_top = definition.roughness_manning_n
-    barrel.manning_n_bottom = definition.roughness_manning_n
+    _set_profile(
+        barrel,
+        length_m=definition.length_m,
+        inlet_m=definition.inlet_invert_m,
+        outlet_m=definition.outlet_invert_m,
+        roughness=definition.roughness_manning_n,
+    )
     crossing.culverts = [barrel]
     errors = crossing.validate()
     if errors:
