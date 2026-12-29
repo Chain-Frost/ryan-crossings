@@ -46,11 +46,11 @@ Python version in `wheelhouse`. Provision any native or separately managed
 requirements for the features you use.
 
 ```console
-python -m pip install --no-index --find-links ./wheelhouse "ryan-crossings==26.12.28.1"
+python -m pip install --no-index --find-links ./wheelhouse "ryan-crossings"
 ```
 
 Add an extra inside the package requirement when needed, for example
-`ryan-crossings[full]==26.12.28.1`.
+`ryan-crossings[full]`.
 
 ## API and development
 
