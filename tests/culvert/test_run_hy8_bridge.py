@@ -313,3 +313,29 @@ def test_explicit_width_alias_and_unambiguous_area_count() -> None:
 def test_project_rejects_ambiguous_names() -> None:
     with pytest.raises(ValueError, match="Duplicate HY-8 crossing"):
         run_hy8_bridge.maximums_dataframe_to_project(pd.DataFrame([_box(), _box()]), project_title="Test")
+
+
+def test_custom_range_cannot_collapse_at_card_precision() -> None:
+    options = run_hy8_bridge.Hy8CulvertOptions(
+        flow_builder=lambda _record, _options: run_hy8_bridge.FlowDefinition(
+            method=run_hy8_bridge.FlowMethod.MIN_DESIGN_MAX,
+            minimum=0.0,
+            design=1e-10,
+            maximum=0.1,
+        )
+    )
+    with pytest.raises(ValueError, match=r"Box1.*HY-8 file precision"):
+        run_hy8_bridge.maximums_dataframe_to_project(pd.DataFrame([_box()]), project_title="Test", options=options)
+
+
+def test_custom_user_defined_values_are_not_min_design_max() -> None:
+    options = run_hy8_bridge.Hy8CulvertOptions(
+        flow_builder=lambda _record, _options: run_hy8_bridge.FlowDefinition(
+            method=run_hy8_bridge.FlowMethod.USER_DEFINED,
+            user_values=[0.001, 0.005],
+        )
+    )
+    project = run_hy8_bridge.maximums_dataframe_to_project(
+        pd.DataFrame([_box()]), project_title="Test", options=options
+    )
+    assert project.crossings[0].flow.sequence() == [0.001, 0.005]
