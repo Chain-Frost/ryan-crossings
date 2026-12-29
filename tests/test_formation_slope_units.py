@@ -1,7 +1,6 @@
 """Explicit formation slope units, conversion, and retained provenance."""
 
 import pytest
-
 from ryan_core.functions.engineering_units import Quantity
 
 from ryan_crossings.classes.floodway import FloodwayFormationZone, FloodwayZone
