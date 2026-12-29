@@ -1,6 +1,6 @@
 """Auditable CSV and JSON exports for application-level hydraulic studies."""
 
-import csv  # noqa: F401 - retained for the published Ryan Tools compatibility surface
+import csv as csv  # noqa: PLC0414 - preserve published module re-export
 import json
 from dataclasses import asdict
 from importlib.metadata import PackageNotFoundError, version

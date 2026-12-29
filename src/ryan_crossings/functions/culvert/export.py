@@ -1,6 +1,6 @@
 """Machine-readable exports for culvert workflow results."""
 
-import csv  # noqa: F401 - retained for the published Ryan Tools compatibility surface
+import csv as csv  # noqa: PLC0414 - preserve published module re-export
 import json
 from collections.abc import Iterable
 from pathlib import Path
