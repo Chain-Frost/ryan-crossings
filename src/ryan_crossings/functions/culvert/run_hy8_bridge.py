@@ -26,8 +26,9 @@ from run_hy8 import (
     TailwaterDefinition,
     UnitSystem,
 )
+from run_hy8 import validate_flow_range_precision as _validate_flow_range_precision
 from run_hy8.inlet_configurations import parse_inlet_configuration, resolve_v8_inlet_configuration
-from run_hy8.units import cms_to_cfs
+from run_hy8.units import cms_to_cfs as cms_to_cfs  # noqa: PLC0414 - preserve the legacy bridge re-export
 
 from ._hy8_barrel import set_profile as _set_profile
 
@@ -350,21 +351,27 @@ def _resolve_crossing_name(record: CulvertMaximumRecord, options: Hy8CulvertOpti
 
 def _build_flow(record: CulvertMaximumRecord, options: Hy8CulvertOptions) -> FlowDefinition:
     if options.flow_builder is not None:
-        return options.flow_builder(record, options)
+        flow = options.flow_builder(record, options)
+    else:
+        flow = _default_flow(record, options)
+    flow.assert_valid()
+    if flow.method is FlowMethod.MIN_DESIGN_MAX:
+        try:
+            _validate_flow_range_precision(flow.minimum, flow.design, flow.maximum, units=options.units)
+        except ValueError as exc:
+            msg = f"{record.identifier} Q={flow.design} cannot retain distinct flow values at HY-8 file precision"
+            raise ValueError(msg) from exc
+    return flow
 
+
+def _default_flow(record: CulvertMaximumRecord, options: Hy8CulvertOptions) -> FlowDefinition:
     design = record.flow_q
     # Apply the legacy floor only when it leaves the source design flow intact.
     minimum = design * options.flow_minimum_factor
     if options.minimum_flow_cms < design:
         minimum = max(options.minimum_flow_cms, minimum)
     maximum = max(design + options.minimum_flow_cms, design * options.flow_maximum_factor)
-    flow = FlowDefinition(method=FlowMethod.MIN_DESIGN_MAX, minimum=minimum, design=design, maximum=maximum)
-    flow.assert_valid()
-    # HY-8 v8 stores the three DISCHARGERANGE values in cfs at six decimals.
-    if len({f"{cms_to_cfs(q):.6f}" for q in flow.sequence()}) != 3:
-        msg = f"Q={design} cannot retain distinct flow values at HY-8 file precision"
-        raise ValueError(msg)
-    return flow
+    return FlowDefinition(method=FlowMethod.MIN_DESIGN_MAX, minimum=minimum, design=design, maximum=maximum)
 
 
 def _build_tailwater(record: CulvertMaximumRecord) -> TailwaterDefinition:

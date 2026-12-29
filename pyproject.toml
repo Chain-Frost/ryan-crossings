@@ -23,7 +23,7 @@ spatial = [
   "pandas",
 ]
 tuflow-engines = [
-  "run-hy8>=2026.12.27.3",
+  "run-hy8>=2026.12.29.1",
 ]
 full = ["ryan-crossings[plotting,spatial,tuflow-engines]"]
 

@@ -87,3 +87,8 @@ CSV exports preserve machine text by default. Use `spreadsheet_safe=True` for
 an analyst copy that escapes formula-like strings with Ryan Core. Both modes
 keep signed numerical values and the existing column order. A report replaces
 its destination only after all rows have been written successfully.
+
+Run HY-8 2026.12.29.1 or later validates the six-decimal cfs representation
+of minimum, design and maximum flows. The bridge applies this rule to custom
+range builders as well as default ranges. User-defined flow sequences retain
+their own validation rules.
