@@ -61,6 +61,9 @@ print(assess_scenario(result, crossing, criteria))
 For this case the calculated headwater is approximately **10.767 m**. An empty tuple on the
 last line means no enabled criterion failed. Only the headwater limit was specified.
 
+See the [culvert crossing calculation evidence](ENGINEERING_EVIDENCE.md) for criterion
+policies, roughness sources and limits on Maximums screening.
+
 This synthetic case uses metres for length and elevations, millimetres for
 pipe diameter and m³/s for discharge. Tailwater is an elevation on the same
 datum as the inverts and the headwater limit. Before accepting a result,
