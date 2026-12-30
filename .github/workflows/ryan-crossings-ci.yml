@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - uses: Chain-Frost/ryan-tools/.github/actions/specialist-wheel@cfc005fc9666f104c13612895620a5b3c3fd35c3
+      - uses: Chain-Frost/ryan-tools/.github/actions/specialist-wheel@63bb11e8e55ff9bb0d8120711203434f5cb31575
   minimum:
     name: Installed import
     runs-on: ubuntu-latest
@@ -110,9 +110,11 @@ jobs:
           python -m pip install "${wheels[0]}[full]" -r ci/test-requirements.txt
           python -m pip check
           python -I ci/smoke.py
-      - uses: Chain-Frost/ryan-tools/.github/actions/specialist-runtime@8923d36cf6977f34c2724e163df1335baea3dd10
+      - uses: Chain-Frost/ryan-tools/.github/actions/specialist-runtime@63bb11e8e55ff9bb0d8120711203434f5cb31575
         with:
           python: ${{ matrix.python }}
+          validation-first: >-
+            tests/culvert/test_tuflow_attributes.py
   typing:
     name: Strict typing
     runs-on: windows-latest
