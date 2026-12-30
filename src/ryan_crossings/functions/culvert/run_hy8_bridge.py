@@ -8,7 +8,7 @@ import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any, SupportsFloat, SupportsIndex, cast
 
 from loguru import logger
 from pandas import DataFrame, isna
@@ -50,11 +50,11 @@ def _default_material_map() -> dict[str, CulvertMaterial]:
     }
 
 
-def _coerce_float(value: Any) -> float | None:
+def _coerce_float(value: object) -> float | None:
     if value is None or isinstance(value, bool):
         return None
     try:
-        number = float(value)
+        number = float(cast("str | bytes | bytearray | SupportsFloat | SupportsIndex", value))
     except (TypeError, ValueError):
         return None
     if not math.isfinite(number) or number == -99999.0:
@@ -62,7 +62,7 @@ def _coerce_float(value: Any) -> float | None:
     return number
 
 
-def _coerce_string(value: Any) -> str:
+def _coerce_string(value: object) -> str:
     if value is None or isna(value):
         return ""
     text: str = str(value).strip()
