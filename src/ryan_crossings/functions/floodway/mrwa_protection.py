@@ -32,12 +32,33 @@ MRWA_CURRENT_FLOODWAY_GUIDANCE: tuple[tuple[str, str], ...] = (
 
 
 def select_mrwa_rock_slope_protection(velocity_ms: float) -> MrwaRockSlopeProtectionResult:
-    """Return the MRWA 2006 Table 5.1 dumped-rock class for batter velocity.
+    """Select the legacy MRWA dumped-rock class for a batter.
 
-    The table is reproduced as discrete source bands. At shared band boundaries,
-    the higher protection class is selected conservatively. Velocities above
-    6.4 m/s are returned as a source-defined special-design condition rather than
-    extrapolating the table.
+    Parameters
+    ----------
+    velocity_ms : float
+        Finite, non-negative batter velocity in m/s.
+
+    Returns
+    -------
+    MrwaRockSlopeProtectionResult
+        Rock class, thickness in metres where specified, nominal class in
+        tonnes where specified, and applicability.
+
+    Raises
+    ------
+    ValueError
+        If any input is nonfinite or outside its stated range.
+
+    Notes
+    -----
+    Shared boundaries select the higher
+    class. Velocity above 6.4 m/s requires special design.
+
+    References
+    ----------
+    Main Roads Western Australia (2006). Floodway Design Guide.
+    Table 5.1.
     """
     return review_mrwa_rock_slope_protection(velocity_ms).result
 
@@ -68,7 +89,7 @@ _MAX_VELOCITY = 6.4
 
 
 def review_mrwa_rock_slope_protection(velocity_ms: float) -> MrwaRockSelection:
-    """Expose the legacy MRWA 2006 Table 5.1 interval without extrapolation.
+    """Select the legacy MRWA rock class and retain its velocity band.
 
     Parameters
     ----------
@@ -78,13 +99,24 @@ def review_mrwa_rock_slope_protection(velocity_ms: float) -> MrwaRockSelection:
     Returns
     -------
     MrwaRockSelection
-        The higher class controls a shared edge. Exactly 6.4 m/s is tabulated.
-        Above it the result requires specialist review and has no thickness.
+        Protection result and interval bounds in m/s with inclusion flags.
+        Above 6.4 m/s the upper bound and section thickness are absent.
 
     Raises
     ------
     ValueError
-        Negative or nonfinite speed.
+        If any input is nonfinite or outside its stated range.
+
+    Notes
+    -----
+    Shared boundaries select the higher
+    class. Exactly 6.4 m/s is tabulated, and higher velocities require
+    specialist review.
+
+    References
+    ----------
+    Main Roads Western Australia (2006). Floodway Design Guide.
+    Table 5.1.
 
     Examples
     --------

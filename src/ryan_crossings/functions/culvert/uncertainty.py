@@ -22,11 +22,45 @@ def _single_parameter(sample: HydraulicSample) -> SampledParameter:
 
 
 def generate_study_samples(study: UncertaintyStudy) -> tuple[HydraulicSample, ...]:
-    """Generate deterministic project-level samples using public ryan-culverts primitives.
+    """Generate reproducible project-level hydraulic uncertainty samples.
 
-    Bounded studies form the Cartesian product of each parameter's inclusive bounded
-    sweep. Monte Carlo studies generate sample_count aligned multi-parameter samples,
-    using the study seed plus each parameter index as the explicit low-level seed.
+    Parameters
+    ----------
+    study : UncertaintyStudy
+        Sampling mode, ordered parameter specifications, count, evaluation
+        limit and Monte Carlo seed. Bounds use the parameter's SI convention.
+
+    Returns
+    -------
+    tuple of HydraulicSample
+        Samples with deterministic IDs and parameters in study order.
+        Bounded sweeps yield the Cartesian product of per-parameter sweeps.
+        Monte Carlo yields one combined sample per requested draw.
+
+    Raises
+    ------
+    ValueError
+        If the sample count exceeds the evaluation limit or the required
+        Monte Carlo seed is missing.
+    TypeError
+        If a parameter specification does not match the sampling mode.
+
+    Notes
+    -----
+    Sampling delegates to ryan-culverts. Bounded sweeps include both endpoints
+    when sampled with at least two points. Uniform Monte Carlo draws are
+    aligned by draw index, using the study seed plus the zero-based parameter
+    index. Parameter order therefore affects reproducibility.
+
+    Examples
+    --------
+    >>> from culvert_solver import HydraulicUncertaintyParameter, ParameterBounds, SourceReference
+    >>> source = SourceReference("demo", "Example", "1", "bounds", None, "Illustrative bounds")
+    >>> parameter = HydraulicUncertaintyParameter.DISCHARGE
+    >>> spec = BoundedParameterSpec(parameter, ParameterBounds(2.0, 4.0, parameter.unit), source)
+    >>> study = UncertaintyStudy("Flow", UncertaintySamplingMode.BOUNDED_SWEEP, (spec,), 2)
+    >>> [sample.parameters[0].value for sample in generate_study_samples(study)]
+    [2.0, 4.0]
     """
     count = (
         study.sample_count ** len(study.parameters)
