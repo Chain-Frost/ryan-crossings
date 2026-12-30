@@ -36,10 +36,12 @@ addopts = "--import-mode=importlib --strict-markers -rs"
 markers = ["slow: optional longer-running integration checks"]
 
 [tool.scientific-docstrings]
-minimum-contracts = 40
-minimum-examples = 10
+minimum-contracts = 43
+minimum-examples = 13
 modules = [
   "ryan_crossings.functions.culvert.assessment",
+  "ryan_crossings.functions.culvert.candidate_generation",
+  "ryan_crossings.functions.culvert.survey_review",
   "ryan_crossings.functions.culvert.uncertainty",
   "ryan_crossings.functions.culvert.uncertainty_evaluation",
   "ryan_crossings.functions.culvert.uncertainty_statistics",

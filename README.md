@@ -11,6 +11,9 @@ limits failed and retains the solver diagnostics for review.
 | Assess a floodway | [Floodway functions](src/ryan_crossings/functions/floodway) |
 | Build an HY-8 project from TUFLOW maximums | [Project and report exports](#tuflow-maximums-and-report-exports) · [Windows requirements](#native-hy-8-validation) |
 
+The base wheel includes a tested offline example in [capabilities.json](src/ryan_crossings/capabilities.json).
+With Ryan Tools installed, use `ryan-tools guide crossing.assess_scenario` to inspect its assumptions and expected result.
+
 ## Install from PyPI
 
 Use Python 3.11 or later. The first example uses the base package.
@@ -63,6 +66,21 @@ pipe diameter and m³/s for discharge. Tailwater is an elevation on the same
 datum as the inverts and the headwater limit. Before accepting a result,
 review solver status, `result.warning_codes` and `result.applicability_codes`
 alongside any failed criteria. This assessment checks a supplied design flow.
+
+## Import external event targets
+
+`load_event_csv` accepts `discharge_m3s` for canonical flow. To use a declared
+scale, supply the `discharge` and `discharge_unit` columns together.
+
+```csv
+name,discharge,discharge_unit,source
+Design,1000,L/s,Hydrology study
+```
+
+The effective discharge is 1 m³/s. The event retains the supplied 1,000 L/s in
+`discharge_declaration` alongside the effective value. Each row may use only one
+discharge representation. Headwater and tailwater elevations use the existing
+metre fields and require the project's vertical datum.
 
 ## Optional features
 
