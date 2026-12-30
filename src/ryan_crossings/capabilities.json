@@ -1,0 +1,27 @@
+[
+  {
+    "id": "crossing.assess_scenario",
+    "module": "ryan_crossings.functions.culvert",
+    "function": "assess_scenario",
+    "title": "Check culvert headwater against a design limit",
+    "keywords": [
+      "culvert headwater",
+      "crossing assessment",
+      "design discharge",
+      "pipe sizing"
+    ],
+    "inputs": {
+      "result": "ScenarioResult from the solver at the design discharge (m³/s) and tailwater elevation (m).",
+      "crossing": "CrossingDefinition with diameter in mm, length and invert elevations in m.",
+      "criteria": "DesignCriteria with headwater limit in m on the same datum."
+    },
+    "result": {
+      "failures": "Tuple of failed criteria. An empty tuple applies only to enabled checks."
+    },
+    "limits": "Inspect solver status, warning codes and applicability codes. A single design flow does not establish capacity or HY-8 parity.",
+    "example": "from culvert_solver import solve_crossing_hydraulics\n\nfrom ryan_crossings.classes.culvert import (\n    CircularBarrelDefinition,\n    CrossingDefinition,\n    CulvertGroupDefinition,\n    DesignCriteria,\n    ScenarioResult,\n)\nfrom ryan_crossings.functions.culvert import assess_scenario\nfrom ryan_crossings.functions.culvert.adapter import build_solver_crossing\n\nbarrel = CircularBarrelDefinition(\n    diameter_mm=1200, length=40, inlet_invert=10.0, outlet_invert=9.5, roughness=0.013,\n)\ncrossing = CrossingDefinition(\"Example\", (CulvertGroupDefinition(\"Pipe\", barrel),))\nhydraulics = solve_crossing_hydraulics(\n    build_solver_crossing(crossing), total_discharge=1.0, tailwater=9.9,\n)\nresult = ScenarioResult(crossing.name, \"Design\", hydraulics)\ncriteria = DesignCriteria(maximum_headwater_elevation=12.0)\nprint(f\"{hydraulics.headwater_elevation:.3f} m\", hydraulics.status)\nprint(result.warning_codes, result.applicability_codes)\nprint(assess_scenario(result, crossing, criteria))\nassert abs(hydraulics.headwater_elevation - 10.767) < 0.005\nassert assess_scenario(result, crossing, criteria) == ()\n",
+    "expected": "Headwater approximately 10.767 m, no failed criteria.",
+    "requires": [],
+    "native": false
+  }
+]
