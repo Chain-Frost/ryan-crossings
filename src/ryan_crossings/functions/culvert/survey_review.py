@@ -106,37 +106,57 @@ def review_circular_geometry(
     *,
     adverse_approvals: Mapping[str, str] | None = None,
 ) -> dict[str, GeometryReview]:
-    """Compare both asset populations by exact, case-sensitive ID.
+    """Reconcile survey and model geometry by exact, case-sensitive asset ID.
 
     Parameters
     ----------
     survey, model : sequence of CircularGeometry
-        One group of identical circular barrels per asset. Use physical flow
-        direction, a common named datum, metres and internal diameter in mm.
-    adverse_approvals : mapping, optional
-        Dated decision references keyed by survey asset ID. The caller verifies
-        the approval. It cannot override a mismatch or authorise a solver run.
+        One group of identical circular barrels per asset. Identify the inlet
+        and outlet in physical flow direction. Supply finite inverts and a
+        positive length in metres, a positive internal diameter in millimetres,
+        a positive integer barrel count, a named vertical datum and a source
+        reference for each record.
+    adverse_approvals : mapping of str to str, optional
+        Caller-verified, dated decision references keyed by survey asset ID.
+        A non-blank reference resolves the adverse-grade hold only.
 
     Returns
     -------
-    dict
-        Sorted union of IDs. Empty holds indicate a geometry match at supplied
-        precision. No tolerance, unit conversion or automatic reversal applies.
+    dict of str to GeometryReview
+        Original records, approval reference and hold reasons, in sorted
+        asset ID order over the union of the two inputs. A missing side
+        is stored as None. An empty hold tuple means geometry matches at
+        the supplied precision and any adverse-grade hold is resolved.
 
     Raises
     ------
     ValueError
-        Both inputs empty or an ID ambiguous.
+        Both inputs are empty, or either input contains an empty ID, an
+        ID with surrounding whitespace, or duplicate IDs.
+
+    Notes
+    -----
+    The review compares values exactly and requires matching datum labels.
+    It applies no tolerance, unit conversion or automatic invert reversal.
+    Grade is signed fall divided by length, expressed as a percentage.
+    If valid paired records share a datum, a survey outlet above the inlet
+    requires an approval reference. The review is a geometry reconciliation
+    and establishes no solver eligibility.
 
     Examples
     --------
-    >>> pipe = CircularGeometry(asset_id="P", inlet_invert=4, outlet_invert=3, length=20,
+    >>> from ryan_crossings.functions.culvert.survey_review import CircularGeometry, review_circular_geometry
+    >>> pipe = CircularGeometry(asset_id="P", inlet_invert=3, outlet_invert=4, length=20,
     ...     diameter=750, barrel_count=1, elevation_and_length_unit="m", diameter_unit="mm",
     ...     vertical_datum="Local", source="Survey 1")
     >>> pipe.grade_percent
-    5.0
+    -5.0
     >>> review_circular_geometry([pipe], [])["P"].holds
     ('missing model asset',)
+    >>> review_circular_geometry([pipe], [pipe])["P"].holds
+    ('unapproved adverse grade',)
+    >>> review_circular_geometry([pipe], [pipe], adverse_approvals={"P": "Review 2027-01-06"})["P"].holds
+    ()
     """
     surveyed = _index(survey, "survey")
     modelled = _index(model, "model")
