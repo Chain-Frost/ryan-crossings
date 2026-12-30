@@ -37,6 +37,7 @@ class FloodwayEnvelopeGovernor:
     assessment_message: str = ""
 
     def __post_init__(self) -> None:
+        """Validate and normalize governor identity and station provenance."""
         name = self.scenario_name.strip()
         if not name:
             msg = "scenario_name must be nonempty text."
@@ -71,6 +72,7 @@ class FloodwayEventEnvelope:
     governors: tuple[FloodwayEnvelopeGovernor, ...]
 
     def __post_init__(self) -> None:
+        """Store ordered tuples and validate the uniqueness of governor keys."""
         object.__setattr__(self, "candidates", tuple(self.candidates))
         object.__setattr__(self, "governors", tuple(self.governors))
         keys = [(item.zone, item.metric) for item in self.governors]
@@ -83,7 +85,23 @@ class FloodwayEventEnvelope:
         zone: FloodwayZone,
         metric: FloodwayEnvelopeMetric,
     ) -> FloodwayEnvelopeGovernor | None:
-        """Return the governing result for one zone/metric pair when available."""
+        """Find the selected state for one floodway zone and demand metric.
+
+        Parameters
+        ----------
+        zone : FloodwayZone
+            Local floodway zone to look up.
+        metric : FloodwayEnvelopeMetric
+            Unit discharge (m²/s), velocity (m/s), dynamic pressure (Pa)
+            or momentum flux per width (N/m).
+
+        Returns
+        -------
+        FloodwayEnvelopeGovernor or None
+            The state that governs the requested pair and its original
+            event, spatial, hydraulic and applicability evidence. Returns
+            None if the pair has no governor.
+        """
         return next(
             (item for item in self.governors if item.zone is zone and item.metric is metric),
             None,

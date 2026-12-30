@@ -79,6 +79,7 @@ class TuflowCircularCulvert:
     losses: TuflowLossParameters = field(default_factory=TuflowLossParameters)
 
     def __post_init__(self) -> None:
+        """Validate the shared circular geometry and source configuration."""
         name = self.name.strip()
         if not name:
             msg = "name must be nonempty."
@@ -118,10 +119,12 @@ class TuflowCircularCulvert:
 
     @property
     def material(self) -> CulvertMaterialName:
+        """Return the explicitly specified barrel material."""
         return self.configuration.material
 
     @property
     def inlet_configuration(self) -> CircularInletConfiguration:
+        """Return the explicitly specified physical inlet configuration."""
         return self.configuration.inlet
 
     @property
@@ -486,7 +489,71 @@ def solve_tuflow_culvert_forward(
     workspace: Path | None = None,
     keep_workspace: bool = False,
 ) -> CulvertEngineResult:
-    """Solve headwater for a prescribed crossing discharge."""
+    """Solve headwater for a prescribed whole-crossing discharge.
+
+    Parameters
+    ----------
+    definition : TuflowCircularCulvert
+        Circular geometry in SI units, positive barrel count and Manning
+        roughness, explicit material and physical inlet configuration,
+        and any numeric TUFLOW losses. Use a common vertical datum for
+        geometry and boundary elevations. The hydraulic diameter controls
+        capacity; the nominal diameter is used for the reported HW/D.
+    scenario : str
+        Scenario label carried to the returned record.
+    discharge_m3s : float
+        Prescribed discharge in m³/s for the whole crossing across all
+        barrels. Use a finite positive value for both engines.
+    tailwater_elevation_m : float
+        Finite, fixed tailwater elevation in metres on the invert datum.
+    engine : CulvertEngine or str
+        Select ``"ryan-culverts"`` for the native solver or ``"hy8"``
+        for the external HY-8 executable.
+    hy8 : pathlib.Path or str or None, optional
+        HY-8 executable path, or None to use run-hy8 discovery.
+        Ignored by the native engine.
+    workspace : pathlib.Path or None, optional
+        Caller-owned directory for HY-8 runs, or None for a temporary
+        workspace. Ignored by the native engine.
+    keep_workspace : bool, optional
+        Ask run-hy8 to retain its workspace and return the path.
+        Ignored by the native engine.
+
+    Returns
+    -------
+    CulvertEngineResult
+        Engine, scenario and crossing identity with the requested
+        discharge. Shows computed total flow and roadway flow in m³/s, headwater
+        elevation in m, and outlet velocity in m/s. HW/D is dimensionless
+        and uses headwater minus inlet invert divided by nominal diameter.
+        The native result uses maximum active-barrel outlet velocity
+        (zero without active barrels) and carries native status and warning
+        codes. The HY-8 result uses its selected output row, reports
+        success when a row is returned and may include a workspace path.
+
+    Raises
+    ------
+    ValueError
+        If the engine label, boundary input, geometry or loss configuration
+        is rejected, or HY-8 supplies no result row.
+
+    Notes
+    -----
+    Both engines use steady circular-barrel hydraulics with constant
+    tailwater. Use a finite positive discharge for comparison across
+    engines. The adapter supplies no real roadway geometry. HY-8 uses a
+    placeholder crest 50 m above the upstream invert, while the native
+    model has no roadway. The returned roadway flow is therefore unsuitable
+    for assessing overtopping at an actual site.
+
+    Both engines require an effective width-contraction factor of 1,
+    an ordinary exit coefficient of 1 and zero form loss when specified.
+    Ryan Culverts requires supported concrete or corrugated-steel
+    inlet configurations, rejects adverse slopes and can apply a
+    separate effective TUFLOW EntryC. HY-8 accepts the mapped concrete,
+    corrugated-steel or smooth-HDPE inlets, with any supplied effective
+    EntryC required to match the physical inlet's standard coefficient.
+    """
     selected = _engine(engine)
     if selected is CulvertEngine.RYAN_CULVERTS:
         return _solver_result(
@@ -523,7 +590,70 @@ def solve_tuflow_culvert_inverse(
     workspace: Path | None = None,
     keep_workspace: bool = False,
 ) -> CulvertEngineResult:
-    """Solve discharge for a prescribed headwater elevation."""
+    """Solve whole-crossing discharge for a prescribed headwater elevation.
+
+    Parameters
+    ----------
+    definition : TuflowCircularCulvert
+        Circular geometry in SI units, positive barrel count and Manning
+        roughness, explicit material and physical inlet configuration,
+        and any numeric TUFLOW losses. Use a common vertical datum for
+        geometry and boundary elevations. The hydraulic diameter controls
+        capacity; the nominal diameter is used for the reported HW/D.
+    scenario : str
+        Scenario label carried to the returned record.
+    headwater_elevation_m : float
+        Finite target water surface elevation in metres on the invert datum.
+        For an HW/D target, add the target ratio times the nominal diameter
+        to the inlet invert.
+    tailwater_elevation_m : float
+        Finite, fixed tailwater elevation in metres on the invert datum.
+    engine : CulvertEngine or str
+        Select ``"ryan-culverts"`` for the native solver or ``"hy8"``
+        for the external HY-8 executable.
+    q_hint_m3s : float or None, optional
+        Initial discharge hint in m³/s for the HY-8 search. None lets
+        run-hy8 estimate a starting point. Ignored by the native engine.
+    hy8 : pathlib.Path or str or None, optional
+        HY-8 executable path, or None to use run-hy8 discovery.
+        Ignored by the native engine.
+    workspace : pathlib.Path or None, optional
+        Caller-owned directory for HY-8 runs, or None for a temporary
+        workspace. Ignored by the native engine.
+    keep_workspace : bool, optional
+        Ask run-hy8 to retain its workspace and return the path.
+        Ignored by the native engine.
+
+    Returns
+    -------
+    CulvertEngineResult
+        Engine, scenario and crossing identity with the requested
+        headwater and the computed discharge. Shows computed total flow and roadway flow in m³/s, headwater
+        elevation in m, and outlet velocity in m/s. HW/D is dimensionless
+        and uses headwater minus inlet invert divided by nominal diameter.
+        The native result uses maximum active-barrel outlet velocity
+        (zero without active barrels) and carries native status and warning
+        codes. The HY-8 result uses its selected output row, reports
+        success when a row is returned and may include a workspace path.
+
+    Raises
+    ------
+    ValueError
+        If the engine label, boundary input, geometry or loss configuration
+        is rejected, or HY-8 supplies no result row.
+    run_hy8.hydraulics.FlowSearchError
+        If the HY-8 inverse search cannot establish a usable solution.
+
+    Notes
+    -----
+    See :func:`solve_tuflow_culvert_forward` for supported losses,
+    physical configurations and roadway assumptions. Ryan Culverts
+    solves for discharge and evaluates the forward hydraulics at that
+    discharge to report the attained headwater and status. HY-8 uses
+    run-hy8's external flow search. Compare the computed and requested
+    headwater using the precision and convergence limits of the engine
+    before adopting the computed flow.
+    """
     selected = _engine(engine)
     if selected is CulvertEngine.RYAN_CULVERTS:
         crossing = _solver_crossing(definition)
@@ -557,7 +687,37 @@ def solve_tuflow_culvert_inverse(
 
 
 def tuflow_input_evidence(definition: TuflowCircularCulvert | None) -> dict[str, str | float | int | None]:
-    """Describe the physical and model inputs used for a normalized output row."""
+    """Describe the input actually passed to a TUFLOW culvert engine.
+
+    Parameters
+    ----------
+    definition : TuflowCircularCulvert or None
+        Mapped circular culvert in SI units, or None when no input
+        definition was available for the row.
+
+    Returns
+    -------
+    dict of str to str, float, int or None
+        Physical inlet and material labels, nominal and hydraulic
+        diameters, barrel length and inverts in metres, Manning roughness,
+        barrel count and dimensionless TUFLOW loss attributes. Both the
+        source and effective EntryC are included; the effective value is
+        capped at 1.0. None inputs retain all keys with missing values.
+
+    Examples
+    --------
+    The diameter reported for HW/D can differ from the hydraulic size.
+
+    >>> configuration = CircularCulvertConfiguration(
+    ...     CulvertMaterialName.CONCRETE_PIPE, CircularInletConfiguration.SQUARE_EDGE_HEADWALL
+    ... )
+    >>> culvert = TuflowCircularCulvert(
+    ...     "A", configuration, 0.8, 10.0, 2.0, 1.5, 0.013, nominal_diameter_m=1.0
+    ... )
+    >>> evidence = tuflow_input_evidence(culvert)
+    >>> evidence["Nominal Diameter (m)"], evidence["Hydraulic Diameter (m)"]
+    (1.0, 0.8)
+    """
     if definition is None:
         return {
             "Material": None,

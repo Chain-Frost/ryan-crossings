@@ -45,4 +45,9 @@ modules = [
   "ryan_crossings.functions.floodway.hec23",
   "ryan_crossings.functions.floodway.hydraulics",
   "ryan_crossings.functions.floodway.mrwa_protection",
+  "ryan_crossings.functions.culvert.tuflow_engines",
+  "ryan_crossings.functions.floodway.envelope",
+]
+methods = [
+  "ryan_crossings.classes.floodway.envelope.FloodwayEventEnvelope.governor",
 ]
