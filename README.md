@@ -1,22 +1,32 @@
-# ryan-crossings
+# Ryan Crossings
 
-Culvert alternatives, uncertainty analysis, floodway assessment and adapters for hydraulic solvers.
+Use Ryan Crossings to check culvert and floodway alternatives against design criteria.
+Supply the design flow, geometry and downstream conditions. The assessment reports which
+limits failed and retains the solver diagnostics for review.
 
-[Install](#install-from-pypi) · [Example](#assess-a-design-flow) ·
-[Extras](#optional-features) · [Report exports](#tuflow-maximums-and-report-exports) ·
-[Offline install](#install-offline) · [Validation and related projects](#validation-and-related-projects)
+| Task | Start here |
+| --- | --- |
+| Check a pipe against a headwater limit | [Design flow example](#assess-a-design-flow) |
+| Explore sensitivity to uncertain inputs | [Uncertainty calculations](src/ryan_crossings/functions/culvert/uncertainty.py) |
+| Assess a floodway | [Floodway functions](src/ryan_crossings/functions/floodway) |
+| Build an HY-8 project from TUFLOW maximums | [Project and report exports](#tuflow-maximums-and-report-exports) · [Windows requirements](#native-hy-8-validation) |
 
 ## Install from PyPI
 
-Use Python 3.11 or later. The CI runtime matrix covers Python 3.11, 3.13 and 3.15.
+Use Python 3.11 or later. The first example uses the base package.
 
 ```console
 python -m pip install ryan-crossings
 ```
 
-See [ryan-crossings on PyPI](https://pypi.org/project/ryan-crossings/) for release files and metadata.
+[Optional features](#optional-features) · [Offline installation](#install-offline) ·
+[PyPI releases](https://pypi.org/project/ryan-crossings/) · [Validation](#validation-and-related-projects)
 
 ## Assess a design flow
+
+Can a 1,200 mm pipe carry 1 m³/s within a headwater limit of 12.0 m?
+This example uses the [Ryan Culverts solver](https://github.com/Chain-Frost/ryan-culverts)
+installed with the package. It runs without HY-8.
 
 ```python
 from culvert_solver import solve_crossing_hydraulics
@@ -40,9 +50,13 @@ hydraulics = solve_crossing_hydraulics(
 )
 result = ScenarioResult(crossing.name, "Design", hydraulics)
 criteria = DesignCriteria(maximum_headwater_elevation=12.0)
-print(hydraulics.headwater_elevation, hydraulics.status)
+print(f"{hydraulics.headwater_elevation:.3f} m", hydraulics.status)
+print(result.warning_codes, result.applicability_codes)
 print(assess_scenario(result, crossing, criteria))
 ```
+
+For this case the calculated headwater is approximately **10.767 m**. An empty tuple on the
+last line means no enabled criterion failed. Only the headwater limit was specified.
 
 This synthetic case uses metres for length and elevations, millimetres for
 pipe diameter and m³/s for discharge. Tailwater is an elevation on the same
@@ -70,35 +84,6 @@ Running that adapter requires a supported Windows HY-8 installation. Pass the
 executable path through the adapter's `hy8` argument. The regular suite exercises
 adapter behaviour with a mocked HY-8 solver. Actual executable parity is tracked
 in the [Windows HY-8 qualification issue](https://github.com/Chain-Frost/ryan-tools/issues/102).
-
-## Install offline
-
-Put the selected wheel and its Python dependencies for your platform and
-Python version in `wheelhouse`. Provision any native or separately managed
-requirements for the features you use.
-
-```console
-python -m pip install --no-index --find-links ./wheelhouse "ryan-crossings"
-```
-
-Add an extra inside the package requirement when needed, for example
-`ryan-crossings[full]`.
-
-## Validation and related projects
-
-This repository owns the [assessment and adapter interfaces](src/ryan_crossings/functions/culvert).
-[ryan-culverts](https://github.com/Chain-Frost/ryan-culverts) owns the hydraulic solver,
-and [run-hy8](https://github.com/Chain-Frost/run-hy8) owns the HY-8 project and execution APIs.
-For design-flow estimation or frequency comparisons upstream of a crossing
-assessment, see [ryan-hydrology](https://github.com/Chain-Frost/ryan-hydrology)
-and [FFA Toolkit](https://github.com/Chain-Frost/ffa-toolkit).
-[Ryan Tools](https://github.com/Chain-Frost/ryan-tools) owns full workflows, scripts, MCP integration and
-legacy import compatibility. See the [compatibility map](https://github.com/Chain-Frost/ryan-tools/blob/main/repo-scripts/migration/compatibility-map.tsv)
-for existing imports and their owners.
-
-See [AGENTS.md](AGENTS.md) for installed-wheel validation and the
-[CI workflow](.github/workflows/ryan-crossings-ci.yml) for exact job setup.
-See [LICENSE](LICENSE) and [NOTICES.md](NOTICES.md) before redistribution.
 
 ## TUFLOW maximums and report exports
 
@@ -129,3 +114,32 @@ Run HY-8 2026.12.29.1 or later validates the six-decimal cfs representation
 of minimum, design and maximum flows. The bridge applies this rule to custom
 range builders as well as default ranges. User-defined flow sequences retain
 their own validation rules.
+
+## Install offline
+
+Put the selected wheel and its Python dependencies for your platform and
+Python version in `wheelhouse`. Provision any native or separately managed
+requirements for the features you use.
+
+```console
+python -m pip install --no-index --find-links ./wheelhouse "ryan-crossings"
+```
+
+Add an extra inside the package requirement when needed, for example
+`ryan-crossings[full]`.
+
+## Validation and related projects
+
+This repository owns the [assessment and adapter interfaces](src/ryan_crossings/functions/culvert).
+[ryan-culverts](https://github.com/Chain-Frost/ryan-culverts) owns the hydraulic solver,
+and [run-hy8](https://github.com/Chain-Frost/run-hy8) owns the HY-8 project and execution APIs.
+For design-flow estimation or frequency comparisons upstream of a crossing
+assessment, see [ryan-hydrology](https://github.com/Chain-Frost/ryan-hydrology)
+and [FFA Toolkit](https://github.com/Chain-Frost/ffa-toolkit).
+[Ryan Tools](https://github.com/Chain-Frost/ryan-tools) owns full workflows, scripts, MCP integration and
+legacy import compatibility. See the [compatibility map](https://github.com/Chain-Frost/ryan-tools/blob/main/repo-scripts/migration/compatibility-map.tsv)
+for existing imports and their owners.
+
+See [AGENTS.md](AGENTS.md) for installed-wheel validation and the
+[CI workflow](.github/workflows/ryan-crossings-ci.yml) for exact job setup.
+See [LICENSE](LICENSE) and [NOTICES.md](NOTICES.md) before redistribution.
