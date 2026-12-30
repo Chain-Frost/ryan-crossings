@@ -50,14 +50,65 @@ def _discharge(row: dict[str, str]) -> tuple[float | None, _Quantity | None]:
 def load_event_csv(path: Path) -> tuple[EventDefinition, ...]:
     """Load event targets in source row order with row-specific validation.
 
-    The discharge_m3s column uses m³/s. Supply discharge and discharge_unit
-    together for an explicitly labelled flow, for example 1000 and L/s.
+    Parameters
+    ----------
+    path : pathlib.Path
+        CSV containing externally supplied event targets.
+
+    Returns
+    -------
+    tuple of EventDefinition
+        Validated events in source row order.
+
+    Raises
+    ------
+    OSError
+        If the file cannot be read.
+    ValueError
+        If the CSV or an event row is invalid.
+
+    See Also
+    --------
+    parse_event_csv_bytes : Parse and validate the same schema from bytes.
     """
     return parse_event_csv_bytes(Path(path).read_bytes(), source=path)
 
 
 def parse_event_csv_bytes(raw: bytes, *, source: str | Path = "Event input") -> tuple[EventDefinition, ...]:
-    """Parse the same CSV bytes that are fingerprinted in a run manifest."""
+    r"""Parse externally supplied hydraulic event targets from CSV bytes.
+
+    Parameters
+    ----------
+    raw : bytes
+        UTF-8 CSV with one row per event. Supply ``name``, ``aep_percent``
+        (greater than 0 and at most 100), or both. Supply exactly one target:
+        positive ``discharge_m3s``, positive ``discharge`` with its associated
+        ``discharge_unit``, or ``target_headwater_elevation_m``. Optional
+        ``tailwater_elevation_m`` uses the same project datum as headwater.
+        Optional ``source`` and ``notes`` record row evidence.
+    source : str or pathlib.Path, optional
+        Input label used in diagnostic messages.
+
+    Returns
+    -------
+    tuple of EventDefinition
+        Validated events in source row order. Discharges are in m³/s, with
+        explicitly supplied units retained in the discharge declaration.
+
+    Raises
+    ------
+    ValueError
+        If the CSV has an invalid structure, unknown columns, no data rows
+        or an event that fails validation.
+
+    Examples
+    --------
+    >>> from ryan_crossings.functions.culvert.event_import import parse_event_csv_bytes
+    >>> raw = b"name,discharge,discharge_unit\nDesign event,1250,L/s\n"
+    >>> event, = parse_event_csv_bytes(raw)
+    >>> event.discharge_m3s
+    1.25
+    """
     headers, rows = read_csv_structure(raw, source=source)
     unknown = sorted(set(headers) - _FIELDS)
     if unknown:

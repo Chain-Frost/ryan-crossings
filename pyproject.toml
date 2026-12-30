@@ -36,8 +36,8 @@ addopts = "--import-mode=importlib --strict-markers -rs"
 markers = ["slow: optional longer-running integration checks"]
 
 [tool.scientific-docstrings]
-minimum-contracts = 43
-minimum-examples = 13
+minimum-contracts = 57
+minimum-examples = 18
 modules = [
   "ryan_crossings.functions.culvert.assessment",
   "ryan_crossings.functions.culvert.candidate_generation",
@@ -51,6 +51,9 @@ modules = [
   "ryan_crossings.functions.floodway.mrwa_protection",
   "ryan_crossings.functions.culvert.tuflow_engines",
   "ryan_crossings.functions.floodway.envelope",
+  "ryan_crossings.functions.culvert.event_import",
+  "ryan_crossings.functions.culvert.tuflow_attributes",
+  "ryan_crossings.functions.floodway.adapter",
 ]
 methods = [
   "ryan_crossings.classes.floodway.envelope.FloodwayEventEnvelope.governor",

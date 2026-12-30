@@ -7,7 +7,20 @@ from ...classes.floodway import FloodwayScenarioHydraulics, RoadwaySegmentHydrau
 
 
 def require_resolved_hydraulics(result: ScenarioResult) -> None:
-    """Keep unresolved crossing solutions out of threshold searches and governing envelopes."""
+    """Reject unresolved solutions before a floodway threshold or envelope check.
+
+    Parameters
+    ----------
+    result : ScenarioResult
+        Crossing scenario with the authoritative solver status. The
+        caller remains responsible for evaluating any solver warnings.
+
+    Raises
+    ------
+    RuntimeError
+        If the solver reports ``UNRESOLVED``. The diagnostic includes
+        the crossing, scenario, discharge in m³/s and warning codes.
+    """
     if result.hydraulic_result.status is HydraulicResultStatus.UNRESOLVED:
         msg = (
             f"Unresolved floodway hydraulics for {result.crossing_name!r}, {result.scenario_name!r} "
@@ -17,11 +30,32 @@ def require_resolved_hydraulics(result: ScenarioResult) -> None:
 
 
 def build_floodway_scenario_hydraulics(result: ScenarioResult) -> FloodwayScenarioHydraulics:
-    """Build a floodway-facing hydraulic snapshot from one solved culvert scenario.
+    """Build a floodway-facing hydraulic snapshot from one solved scenario.
 
-    The adapter intentionally consumes only public ``culvert_solver`` result
-    attributes retained by ``ScenarioResult``. It does not reconstruct roadway
-    discharge from crest geometry or numerical integration weights.
+    Parameters
+    ----------
+    result : ScenarioResult
+        Culvert-solver result with scenario metadata. Elevations are in
+        metres on the solver's vertical datum and discharges are in m³/s.
+
+    Returns
+    -------
+    FloodwayScenarioHydraulics
+        Scenario metadata and solver headwater, tailwater, total discharge
+        and roadway discharge. Roadway interval states retain solver order,
+        station and lengths in metres, and unit discharge in m²/s. A
+        scenario without a roadway result has an empty interval tuple.
+
+    Raises
+    ------
+    RuntimeError
+        If the solver reports an unresolved scenario.
+
+    Notes
+    -----
+    Unit discharge and physical and effective lengths are copied from
+    the solver results. Physical interval length describes crest geometry,
+    whereas effective length contributes to the solver's flow integration.
     """
     require_resolved_hydraulics(result)
     roadway_result = result.hydraulic_result.roadway_result

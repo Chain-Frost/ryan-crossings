@@ -60,7 +60,24 @@ class TuflowCulvertAttributes:
 
 
 def parse_culvert_material(value: str) -> CulvertMaterialName:
-    """Parse an explicit circular culvert material."""
+    """Resolve an explicit circular culvert material alias.
+
+    Parameters
+    ----------
+    value : str
+        Case-insensitive material label for reinforced concrete pipe,
+        corrugated steel or smooth HDPE. Surrounding space is stripped.
+
+    Returns
+    -------
+    CulvertMaterialName
+        Canonical material used by the hydraulic adapters.
+
+    Raises
+    ------
+    ValueError
+        If the label has no supported circular material mapping.
+    """
     key = value.strip().lower()
     material = _MATERIAL_ALIASES.get(key)
     if material is None:
@@ -95,7 +112,28 @@ def _first_text(row: dict[str, Any], fields: tuple[str, ...]) -> str | None:
 def parse_tuflow_number(
     row: dict[str, Any], fields: str | tuple[str, ...], default: float | None = None
 ) -> float | None:
-    """Read the first populated field. A malformed value cannot fall back to an alias or default."""
+    """Parse the first populated numeric field from a TUFLOW record.
+
+    Parameters
+    ----------
+    row : dict
+        Source record with scalar field values. Blank strings and null
+        values count as missing.
+    fields : str or tuple of str
+        Field name or ordered alias candidates, highest priority first.
+    default : float or None, optional
+        Fallback when every candidate is missing.
+
+    Returns
+    -------
+    float or None
+        Parsed finite value in the source field's units, or the fallback.
+
+    Raises
+    ------
+    ValueError
+        If the first populated field cannot be read as a finite number.
+    """
     if isinstance(fields, str):
         fields = (fields,)
     for field_name in fields:
@@ -115,7 +153,34 @@ def parse_tuflow_number(
 
 
 def parse_barrel_count(row: dict[str, Any], keys: tuple[str, ...]) -> int:
-    """Read the first populated count. Only the 1d_nwk Number_of field permits zero for one barrel."""
+    """Resolve a positive integer barrel count from aliases in priority order.
+
+    Parameters
+    ----------
+    row : dict
+        Source record with scalar field values.
+    keys : tuple of str
+        Candidate field names, highest priority first. Null and blank field
+        values are skipped.
+
+    Returns
+    -------
+    int
+        The first populated field rounded to its integer within a tolerance
+        of 1e-9. A zero in the ``Number_of`` field denotes one barrel.
+
+    Raises
+    ------
+    ValueError
+        If there is no populated candidate, or if the first populated
+        field fails the numeric, integer or positivity rules.
+
+    Examples
+    --------
+    >>> from ryan_crossings.functions.culvert.tuflow_attributes import parse_barrel_count
+    >>> parse_barrel_count({"Number_of": 0, "Count": 2}, ("Number_of", "Count"))
+    1
+    """
     for key in keys:
         raw = row.get(key)
         if _is_missing(raw):
@@ -145,7 +210,35 @@ def parse_barrel_count(row: dict[str, Any], keys: tuple[str, ...]) -> int:
 
 
 def parse_blockage_percent(row: dict[str, Any], *, categorical: bool) -> float:
-    """Read a numeric pBlockage, refusing unresolved categorical defaults."""
+    """Read the effective numeric blockage percentage from a TUFLOW record.
+
+    Parameters
+    ----------
+    row : dict
+        Record with an optional scalar ``pBlockage`` field.
+    categorical : bool
+        Whether category-based blockage is in effect. In that case the
+        caller must supply a resolved numeric percentage, including when
+        TUFLOW applies a project default.
+
+    Returns
+    -------
+    float
+        Blockage in percent, from 0 inclusive to 100 exclusive. A missing
+        value in a noncategorical record returns 0.
+
+    Raises
+    ------
+    ValueError
+        If a category is unresolved or the supplied value is nonnumeric,
+        nonfinite or outside the accepted range.
+
+    Examples
+    --------
+    >>> from ryan_crossings.functions.culvert.tuflow_attributes import parse_blockage_percent
+    >>> parse_blockage_percent({"pBlockage": "25"}, categorical=True)
+    25.0
+    """
     raw = row.get("pBlockage")
     if _is_missing(raw):
         if categorical:
@@ -170,19 +263,74 @@ def parse_blockage_percent(row: dict[str, Any], *, categorical: bool) -> float:
 
 
 def material_from_mapping(row: dict[str, Any]) -> CulvertMaterialName | None:
-    """Return an explicit material from a mapping when present."""
+    """Read the first explicit material alias in a source record.
+
+    Parameters
+    ----------
+    row : dict
+        Record with optional ``Material``, ``Culvert Material`` and
+        ``Culvert_Material`` fields, in that order of precedence.
+
+    Returns
+    -------
+    CulvertMaterialName or None
+        Parsed material, or None if all supported fields are blank or absent.
+
+    Raises
+    ------
+    ValueError
+        If the first populated field contains an unsupported material.
+    """
     value = _first_text(row, MATERIAL_FIELDS)
     return None if value is None else parse_culvert_material(value)
 
 
 def inlet_from_mapping(row: dict[str, Any]) -> CircularInletConfiguration | None:
-    """Return an explicit physical inlet configuration when present."""
+    """Read the first explicit physical inlet alias in a source record.
+
+    Parameters
+    ----------
+    row : dict
+        Record with optional ``Inlet``, ``Inlet Configuration``,
+        ``InletConfiguration`` and ``Inlet_Configuration`` fields, in that
+        order of precedence.
+
+    Returns
+    -------
+    CircularInletConfiguration or None
+        Parsed inlet, or None if all supported fields are blank or absent.
+
+    Raises
+    ------
+    ValueError
+        If the first populated field contains an unsupported inlet.
+    """
     value = _first_text(row, INLET_FIELDS)
     return None if value is None else parse_circular_inlet_configuration(value)
 
 
 def losses_from_mapping(row: dict[str, Any]) -> TuflowLossParameters:
-    """Read TUFLOW numeric loss fields without inferring physical configuration."""
+    """Read optional numeric TUFLOW loss coefficients from a source record.
+
+    Parameters
+    ----------
+    row : dict
+        Scalar source fields for entry, exit, form and width contraction
+        coefficients. The first populated alias for each coefficient wins.
+
+    Returns
+    -------
+    TuflowLossParameters
+        Dimensionless coefficients as supplied, with missing values left
+        as None. The model exposes the clamped effective entry coefficient
+        separately from the declared value.
+
+    Raises
+    ------
+    ValueError
+        If a populated coefficient is malformed or nonfinite, or an entry,
+        exit or form coefficient is negative.
+    """
     return TuflowLossParameters(
         entry_loss_coefficient=parse_tuflow_number(row, ENTRY_LOSS_FIELDS),
         exit_loss_coefficient=parse_tuflow_number(row, EXIT_LOSS_FIELDS),
@@ -198,7 +346,38 @@ def resolve_circular_configuration(
     material_override: CulvertMaterialName | None = None,
     inlet_override: CircularInletConfiguration | None = None,
 ) -> CircularCulvertConfiguration:
-    """Resolve physical configuration by explicit precedence, never from roughness/losses."""
+    """Resolve the physical material and inlet of a circular culvert.
+
+    Parameters
+    ----------
+    row : dict
+        Inline TUFLOW attributes with optional material and inlet aliases.
+    attributes : TuflowCulvertAttributes or None, optional
+        Per-crossing evidence that takes precedence over inline values.
+    material_override : CulvertMaterialName or None, optional
+        Explicit material taking precedence over both attribute sources.
+    inlet_override : CircularInletConfiguration or None, optional
+        Explicit inlet taking precedence over both attribute sources.
+
+    Returns
+    -------
+    CircularCulvertConfiguration
+        Validated material and inlet combination. Each is resolved
+        independently using explicit physical evidence.
+
+    Raises
+    ------
+    ValueError
+        If either field is unresolved or unsupported, or the combination
+        is invalid for a circular barrel.
+
+    Examples
+    --------
+    >>> from ryan_crossings.functions.culvert.tuflow_attributes import resolve_circular_configuration
+    >>> configuration = resolve_circular_configuration({"Material": "rcp", "Inlet": "headwall"})
+    >>> configuration.inlet.value
+    'square-edge-headwall'
+    """
     material = material_override
     if material is None and attributes is not None:
         material = attributes.material
@@ -231,7 +410,40 @@ def resolve_tuflow_losses(
     *,
     attributes: TuflowCulvertAttributes | None = None,
 ) -> TuflowLossParameters:
-    """Merge model-specific loss evidence, with per-crossing attributes taking precedence."""
+    """Merge inline loss coefficients with per-crossing evidence.
+
+    Parameters
+    ----------
+    row : dict
+        Inline scalar TUFLOW fields. These coefficients are validated
+        before merging.
+    attributes : TuflowCulvertAttributes or None, optional
+        Per-crossing coefficients. Each supplied value, including zero,
+        takes precedence over its corresponding inline value.
+
+    Returns
+    -------
+    TuflowLossParameters
+        Merged dimensionless coefficients. Missing coefficients remain
+        None and may require downstream resolution.
+
+    Raises
+    ------
+    ValueError
+        If inline coefficients fail numeric or bounds validation.
+
+    Examples
+    --------
+    >>> from ryan_crossings.functions.culvert.tuflow_attributes import (
+    ...     TuflowCulvertAttributes,
+    ...     resolve_tuflow_losses,
+    ... )
+    >>> from ryan_crossings.functions.culvert.tuflow_configuration import TuflowLossParameters
+    >>> supplied = TuflowCulvertAttributes("C1", losses=TuflowLossParameters(entry_loss_coefficient=0.0))
+    >>> losses = resolve_tuflow_losses({"Entry Loss": 0.5, "Exit Loss": 1}, attributes=supplied)
+    >>> (losses.entry_loss_coefficient, losses.exit_loss_coefficient)
+    (0.0, 1.0)
+    """
     inline = losses_from_mapping(row)
     if attributes is None:
         return inline
@@ -285,7 +497,32 @@ def load_tuflow_culvert_attributes(
     *,
     layer: str | None = None,
 ) -> dict[str, TuflowCulvertAttributes]:
-    """Load optional per-crossing physical/loss attributes from CSV or vector data."""
+    """Load per-crossing physical and loss evidence from a table or vector layer.
+
+    Parameters
+    ----------
+    path : pathlib.Path or None
+        CSV or vector dataset. Each row must have a unique identifier in
+        the first populated field among ``ID``, ``Chan ID`` and ``Crossing``.
+        CSV identifiers are read as text to preserve leading zeros.
+    layer : str or None, optional
+        Vector layer name. With a GeoPackage and no explicit layer, a
+        unique layer with ``1d_nwk`` in its name or the sole available layer
+        is used. CSV inputs ignore this option.
+
+    Returns
+    -------
+    dict of str to TuflowCulvertAttributes
+        Entries keyed by stripped identifiers in source row order, or an
+        empty mapping when no path is supplied. Missing values are kept
+        for downstream precedence and validation.
+
+    Raises
+    ------
+    ValueError
+        If a GeoPackage has no resolvable layer or a source row has a
+        missing or duplicate ID or invalid attributes.
+    """
     if path is None:
         return {}
 
