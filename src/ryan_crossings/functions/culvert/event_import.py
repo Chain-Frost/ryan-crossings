@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from ryan_core.functions.csv_safety import read_csv_structure
-from ryan_core.functions.engineering_units import Quantity
+from ryan_core.functions.engineering_units import Quantity as _Quantity
 
 from ...classes.culvert.event import EventDefinition
 
@@ -31,7 +31,7 @@ def _optional_float(row: dict[str, str], field: str) -> float | None:
         raise ValueError(msg) from exc
 
 
-def _discharge(row: dict[str, str]) -> tuple[float | None, Quantity | None]:
+def _discharge(row: dict[str, str]) -> tuple[float | None, _Quantity | None]:
     canonical = _optional_float(row, "discharge_m3s")
     declared = _optional_float(row, "discharge")
     unit = row.get("discharge_unit", "").strip()
@@ -43,7 +43,7 @@ def _discharge(row: dict[str, str]) -> tuple[float | None, Quantity | None]:
     if not unit or declared is None:
         msg = "discharge and discharge_unit must be supplied together."
         raise ValueError(msg)
-    effective = Quantity(declared, unit).to("m³/s")
+    effective = _Quantity(declared, unit).to("m³/s")
     return effective.value_in("m³/s"), effective
 
 

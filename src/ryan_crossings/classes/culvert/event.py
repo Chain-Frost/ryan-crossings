@@ -1,9 +1,10 @@
 """Imported hydraulic event targets; no hydrology is performed here."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from dataclasses import field as _field
 from math import isfinite
 
-from ryan_core.functions.engineering_units import Quantity
+from ryan_core.functions.engineering_units import Quantity as _Quantity
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,7 +22,7 @@ class EventDefinition:
     tailwater_elevation_m: float | None = None
     source: str | None = None
     notes: str = ""
-    discharge_declaration: Quantity | None = field(default=None, kw_only=True, compare=False)
+    discharge_declaration: _Quantity | None = _field(default=None, kw_only=True, compare=False)
 
     def __post_init__(self) -> None:
         name = None if self.name is None else self.name.strip()
