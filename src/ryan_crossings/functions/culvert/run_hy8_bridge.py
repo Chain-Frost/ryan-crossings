@@ -63,7 +63,8 @@ def _coerce_float(value: object) -> float | None:
 
 
 def _coerce_string(value: object) -> str:
-    if value is None or isna(value):
+    # Pandas accepts object cells that the pinned overloads do not describe.
+    if value is None or isna(cast("Any", value)):
         return ""
     text: str = str(value).strip()
     return text
