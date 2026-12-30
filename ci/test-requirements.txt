@@ -1,0 +1,4 @@
+# Hydraulic metadata comparisons need field_units. The solver runtime supports earlier wheels.
+ryan-culverts>=26.12.27.1
+pytest
+psutil

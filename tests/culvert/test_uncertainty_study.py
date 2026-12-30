@@ -1,5 +1,6 @@
 """Focused tests for project-level uncertainty study sampling."""
 
+import pytest
 from culvert_solver import (
     BoundedParameterSpec,
     HydraulicUncertaintyParameter,
@@ -8,8 +9,19 @@ from culvert_solver import (
     UniformParameterSpec,
 )
 
-from ryan_crossings.classes.culvert import UncertaintySamplingMode, UncertaintyStudy
-from ryan_crossings.functions.culvert import generate_study_samples
+from ryan_crossings.classes.culvert import (
+    CircularBarrelDefinition,
+    CrossingDefinition,
+    CulvertGroupDefinition,
+    Scenario,
+    UncertaintySamplingMode,
+    UncertaintyStudy,
+)
+from ryan_crossings.functions.culvert import (
+    aggregate_study_evaluations,
+    evaluate_crossing_sample,
+    generate_study_samples,
+)
 
 
 def _source() -> SourceReference:
@@ -98,3 +110,35 @@ def test_seeded_monte_carlo_study_is_reproducible() -> None:
         seed=43,
     )
     assert generate_study_samples(study) != generate_study_samples(changed_seed)
+
+
+def test_routed_discharge_percentiles_retain_sample_identity() -> None:
+    """Check flow conservation and interpolation against four prescribed inflows."""
+    parameter = HydraulicUncertaintyParameter.DISCHARGE
+    study = UncertaintyStudy(
+        name="Discharge bounds",
+        sampling_mode=UncertaintySamplingMode.BOUNDED_SWEEP,
+        parameters=(BoundedParameterSpec(parameter, ParameterBounds(1.0, 4.0, parameter.unit), _source()),),
+        sample_count=4,
+        percentiles=(0, 25, 50, 95, 100),
+    )
+    barrel = CircularBarrelDefinition(1200, 40, 10, 9.5, 0.013)
+    crossing = CrossingDefinition("Outlet", (CulvertGroupDefinition("Pair", barrel, quantity=2),))
+    scenario = Scenario("Design", 2.0, 10.0)
+    samples = generate_study_samples(study)
+    evaluations = [evaluate_crossing_sample(crossing, scenario, sample) for sample in reversed(samples)]
+    for evaluation, expected in zip(evaluations, (4, 3, 2, 1), strict=True):
+        assert evaluation.result is not None
+        flow = evaluation.result.hydraulic_result
+        assert flow.roadway_discharge == 0
+        assert flow.culvert_discharge == pytest.approx(expected)
+        assert sum(group.total_discharge for group in flow.group_results) == pytest.approx(expected)
+
+    (summary,) = aggregate_study_evaluations(evaluations, study)
+    assert summary.eligible_count == summary.evaluation_count == 4
+    discharge = next(metric for metric in summary.metrics if metric.metric == "total_discharge_m3s")
+    assert discharge.unit == "m3/s"
+    assert discharge.mean == 2.5
+    assert discharge.maximum_sample_id == samples[-1].sample_id
+    # Positions 0, 0.75, 1.5, 2.85 and 3 in sorted [1, 2, 3, 4].
+    assert dict(discharge.percentiles) == pytest.approx({0: 1, 25: 1.75, 50: 2.5, 95: 3.85, 100: 4})
