@@ -308,10 +308,10 @@ def build_crossing_from_record(
     _validate_source(record, cfg)
     crossing.flow = _build_flow(record, cfg)
     crossing.tailwater = _build_tailwater(record)
-    _configure_roadway(crossing, record, cfg)
+    requested_width = _configure_roadway(crossing, record, cfg)
     barrel, count_source = _build_barrel(record, cfg)
     crossing.culverts = [barrel]
-    crossing.notes = _build_notes(record, cfg, crossing, count_source)
+    crossing.notes = _build_notes(record, cfg, crossing, count_source, requested_width=requested_width)
     return crossing
 
 
@@ -381,28 +381,25 @@ def _build_tailwater(record: CulvertMaximumRecord) -> TailwaterDefinition:
     return TailwaterDefinition(constant_elevation=record.ds_headwater, invert_elevation=record.ds_invert)
 
 
-def _configure_roadway(crossing: CulvertCrossing, record: CulvertMaximumRecord, options: Hy8CulvertOptions) -> None:
-    width: float = (
+def _configure_roadway(crossing: CulvertCrossing, record: CulvertMaximumRecord, options: Hy8CulvertOptions) -> float:
+    requested_width = (
         options.roadway_width_builder(record, options)
         if options.roadway_width_builder
-        else _default_roadway_width(record, options)
+        else record.height * options.roadway_width_multiplier
     )
     crest: float = (
         options.roadway_crest_builder(record, options)
         if options.roadway_crest_builder
         else _default_roadway_crest(record, options)
     )
-    width = max(options.minimum_roadway_width, width)
+    width = max(options.minimum_roadway_width, requested_width)
     crossing.roadway.width = width
     crossing.roadway.surface = RoadwaySurface.PAVED
     half_width: float = width / 2.0
     # HY-8 constant roadways require exactly two equal-height endpoints.
     crossing.roadway.stations = [-half_width, half_width]
     crossing.roadway.elevations = [crest, crest]
-
-
-def _default_roadway_width(record: CulvertMaximumRecord, options: Hy8CulvertOptions) -> float:
-    return max(options.minimum_roadway_width, record.height * options.roadway_width_multiplier)
+    return requested_width
 
 
 def _default_roadway_crest(record: CulvertMaximumRecord, options: Hy8CulvertOptions) -> float:
@@ -507,13 +504,23 @@ def _resolve_material(record: CulvertMaximumRecord, options: Hy8CulvertOptions) 
 
 
 def _build_notes(
-    record: CulvertMaximumRecord, options: Hy8CulvertOptions, crossing: CulvertCrossing, count_source: str
+    record: CulvertMaximumRecord,
+    options: Hy8CulvertOptions,
+    crossing: CulvertCrossing,
+    count_source: str,
+    *,
+    requested_width: float,
 ) -> str:
     barrel = crossing.culverts[0]
     material_source = "source" if _coerce_string(record.raw.get("Material")) else "configured default"
     inlet_source = "source" if _coerce_string(record.raw.get("Inlet Configuration")) else "configured default"
     n_source = "source" if record.mannings_n is not None else "HY-8 default"
     blockage = "unknown, assumed zero" if record.blockage_percent is None else "0"
+    width = crossing.roadway.width
+    width_source = "override" if options.roadway_width_builder else "assumed"
+    width_note = f"road width={width_source} ({width} m)"
+    if requested_width < width:
+        width_note += f", requested {requested_width} m, minimum {width} m applied"
     entries = [
         f"row={record.row_index}",
         f"run={record.trim_runcode}",
@@ -529,7 +536,7 @@ def _build_notes(
         f"inlet={barrel.inlet_configuration.value} ({inlet_source})",
         f"Manning n top/bottom={barrel.resolved_manning_values()} ({n_source})",
         f"pBlockage={blockage}",
-        f"road width={'override' if options.roadway_width_builder else 'assumed'} ({crossing.roadway.width} m)",
+        width_note,
         f"crest={'override' if options.roadway_crest_builder else 'assumed'} ({crossing.roadway.crest_elevation()} m)",
         "TUFLOW loss coefficients excluded",
     ]

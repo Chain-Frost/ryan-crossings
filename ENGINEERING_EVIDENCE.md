@@ -63,12 +63,17 @@ The default crest is the maximum of upstream and downstream headwater
 and both obverts, plus 0.5 m. A missing obvert uses invert plus height.
 Default width is six times the height and at least 5 m. Explicit builders
 can replace crest and width. The width floor still applies. The flat
-endpoints and crossing notes retain the dimensions and their origins.
+endpoints and crossing notes retain effective dimensions and their origins.
+When the floor controls, the width note also records the pre-floor width and
+the applied minimum. The builder is evaluated once per crossing.
 
 [test_maximums_project_constant_roadway_roundtrip](tests/culvert/test_run_hy8_bridge.py)
 checks max(6, 5, 3 + 1.5, 2 + 1.5) + 0.5 = 6.5 m and 1.5 × 6 = 9 m
-against saved input, plus override values of 20 m and 12 m (V2 arithmetic,
-V1 writer/reader). The file comparison uses 2e-7 m absolute with relative
+against saved input (V2 arithmetic, V1 writer/reader). A width builder that
+returns 12 m retains 12 m. A 3 m return uses 5 m and records both values and
+the floor in the saved note. The same check covers a floor applied to an
+assumed width and preserves the 20 m crest override. The file comparison
+uses 2e-7 m absolute with relative
 tolerance zero, allowing half of the six-decimal foot increment
 (1.524e-7 m) and floating-point round-trip error.
 
