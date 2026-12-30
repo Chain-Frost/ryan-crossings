@@ -30,7 +30,7 @@ from ryan_crossings.functions.culvert.export import export_design_result_json
 def test_roadway_partition_and_criteria_in_saved_design(
     tmp_path: Path, supplied_n: float | None, expected_n: float, basis: str
 ) -> None:
-    exported = []
+    exported: list[tuple[float, float]] = []
     for offset in (0.0, 20.0):
         barrel = CircularBarrelDefinition(
             1200, 40, 10 + offset, 9.5 + offset, supplied_n, CulvertMaterialName.CORRUGATED_STEEL
@@ -82,11 +82,10 @@ def test_roadway_partition_and_criteria_in_saved_design(
             assert check["comparison"] == operator
             assert not check["passed"]
             assert check["failure_reason"]
-        exported.append(solved)
-    assert exported[1]["headwater_elevation_m"] - exported[0]["headwater_elevation_m"] == pytest.approx(
-        20, rel=0, abs=1e-9
-    )
-    assert exported[1]["roadway_discharge_m3s"] == pytest.approx(exported[0]["roadway_discharge_m3s"], rel=0, abs=1e-9)
+        exported.append((solved["headwater_elevation_m"], solved["roadway_discharge_m3s"]))
+    (base_headwater, base_roadway_q), (shifted_headwater, shifted_roadway_q) = exported
+    assert shifted_headwater - base_headwater == pytest.approx(20, rel=0, abs=1e-9)
+    assert shifted_roadway_q == pytest.approx(base_roadway_q, rel=0, abs=1e-9)
 
 
 @pytest.mark.parametrize(
