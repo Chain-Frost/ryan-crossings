@@ -529,8 +529,8 @@ def _build_notes(
         f"inlet={barrel.inlet_configuration.value} ({inlet_source})",
         f"Manning n top/bottom={barrel.resolved_manning_values()} ({n_source})",
         f"pBlockage={blockage}",
-        f"road width={'override' if options.roadway_width_builder else 'assumed'}",
-        f"crest={'override' if options.roadway_crest_builder else 'assumed'}",
+        f"road width={'override' if options.roadway_width_builder else 'assumed'} ({crossing.roadway.width} m)",
+        f"crest={'override' if options.roadway_crest_builder else 'assumed'} ({crossing.roadway.crest_elevation()} m)",
         "TUFLOW loss coefficients excluded",
     ]
     if record.slope_percent is not None:
