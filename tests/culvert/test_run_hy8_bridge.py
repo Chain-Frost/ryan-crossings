@@ -185,6 +185,11 @@ def test_maximums_project_constant_roadway_roundtrip(
     reloaded.assert_valid()
     saved = reloaded.crossings[0].roadway
     assert saved.shape == RoadwayShape.CONSTANT
+    notes = reloaded.crossings[0].notes
+    origin = "override" if options.roadway_crest_builder else "assumed"
+    assert f"crest={origin} ({crest} m)" in notes
+    assert f"road width={origin} ({width} m)" in notes
+    assert "pBlockage=unknown, assumed zero" in notes
     assert isclose(saved.width, width, abs_tol=2e-7)
     assert all(isclose(x, y, abs_tol=2e-7) for x, y in zip(saved.stations, roadway.stations, strict=True))
     assert all(isclose(x, y, abs_tol=2e-7) for x, y in zip(saved.elevations, roadway.elevations, strict=True))
@@ -254,6 +259,7 @@ def test_box_geometry_small_design_flow_and_notes_round_trip(tmp_path: Path) -> 
     assert "internalName=EXG_1pc" in crossing.notes
     assert "material=CONCRETE (configured default)" in crossing.notes
     assert "barrels=2 (source)" in crossing.notes
+    assert "pBlockage=0" in crossing.notes
     assert "Q=0.001 m3/s (design)" in crossing.notes
 
 
