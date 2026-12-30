@@ -34,12 +34,48 @@ def calculate_mrwa_surface_velocity(
     coefficient_k: float | None = None,
     delta_p: float | None = None,
 ) -> MrwaSurfaceVelocityResult:
-    """Evaluate the MRWA Equation 4/6/7 velocity path for one local state.
+    """Evaluate MRWA surface velocity for one local floodway state.
 
-    ``coefficient_k`` remains available for explicit regression/reproduction of a
-    graph-read Figure 4.6 ordinate. Production callers should normally provide
-    ``total_head`` and ``delta_p`` so ``K`` is reconstructed from the guide's own
-    energy relation by :func:`mrwa_figure_4_6_k`.
+    Parameters
+    ----------
+    zone : FloodwayZone
+        Floodway surface zone to associate with the state.
+    unit_discharge : float
+        Non-negative discharge per unit width in m²/s.
+    slope : float
+        Non-negative local slope in m/m, positive for positive flow.
+    roughness : float
+        Positive Manning roughness n for the SI equation.
+    total_head : float or None, optional
+        Upstream head in metres. Required for the attainable velocity.
+    coefficient_k : float or None, optional
+        Explicit Figure 4.6 coefficient in m**0.5/s.
+    delta_p : float or None, optional
+        Crest-to-assessment-point drop in metres. With positive head,
+        reconstructs K from delta_p/total_head in [0, 1.8].
+
+    Returns
+    -------
+    MrwaSurfaceVelocityResult
+        Steady-state and adopted velocities in m/s, steady-state specific energy
+        in metres, optional attainable velocity and method applicability.
+
+    Raises
+    ------
+    ValueError
+        If both K and drop are supplied, required head is absent, or inputs
+        violate the hydraulic method's domain.
+
+    Notes
+    -----
+    When energy-limit inputs are available, the lower of the two velocities
+    is adopted with legacy-reproduction status. Otherwise the steady-state
+    value is returned with source-data-required status.
+
+    References
+    ----------
+    Main Roads Western Australia (2006). Floodway Design Guide.
+    Equations 4, 6 and 7.
     """
     if coefficient_k is not None and delta_p is not None:
         msg = "Supply either coefficient_k or delta_p, not both."
@@ -94,10 +130,40 @@ def calculate_mrwa_submerged_pavement_velocity(
     downstream_depth: float,
     applicability: FloodwayApplicabilityStatus = FloodwayApplicabilityStatus.LEGACY_REPRODUCTION,
 ) -> MrwaSubmergedPavementVelocityResult:
-    """Evaluate the MRWA submerged-pavement approximation V ~= q / D.
+    """Estimate submerged pavement velocity as q / D.
 
-    Callers may downgrade applicability when the authoritative crossing state
-    falls within the guide's unresolved 0.76-versus-0.8 threshold interval.
+    Parameters
+    ----------
+    unit_discharge : float
+        Non-negative discharge per unit width in m²/s.
+    downstream_depth : float
+        Positive downstream depth D above the crest in metres.
+    applicability : FloodwayApplicabilityStatus, optional
+        Method status supplied by the caller. Defaults to legacy reproduction.
+
+    Returns
+    -------
+    MrwaSubmergedPavementVelocityResult
+        Estimated velocity in m/s with discharge, depth and applicability.
+
+    Raises
+    ------
+    ValueError
+        If the depth is nonpositive or the result violates its input constraints.
+
+    Notes
+    -----
+    Use this legacy MRWA approximation for a supported submerged state.
+    Callers can downgrade applicability near the 0.76 to 0.80 D/H interval.
+
+    References
+    ----------
+    Main Roads Western Australia (2006). Floodway Design Guide.
+
+    Examples
+    --------
+    >>> calculate_mrwa_submerged_pavement_velocity(unit_discharge=2, downstream_depth=1).velocity
+    2.0
     """
     if downstream_depth <= 0.0:
         msg = "downstream_depth must be strictly positive for the MRWA submerged-pavement approximation."
@@ -114,7 +180,23 @@ def calculate_mrwa_submerged_pavement_velocity(
 def build_submerged_pavement_demand(
     velocity_result: MrwaSubmergedPavementVelocityResult,
 ) -> FloodwayZoneDemand:
-    """Convert the MRWA submerged-pavement approximation into separate demand measures."""
+    """Derive pavement demands for the submerged approximation.
+
+    Parameters
+    ----------
+    velocity_result : MrwaSubmergedPavementVelocityResult
+        Submerged pavement velocity (m/s), discharge (m²/s) and depth (m).
+
+    Returns
+    -------
+    FloodwayZoneDemand
+        Pavement demand with dynamic pressure (Pa), momentum flux per width
+        (N/m), velocity head (m) and rectangular Froude number.
+
+    Notes
+    -----
+    Uses the input method's applicability, assessment layer and source.
+    """
     return FloodwayZoneDemand(
         zone=FloodwayZone.PAVEMENT,
         unit_discharge=velocity_result.unit_discharge,
@@ -139,7 +221,26 @@ def build_submerged_pavement_demand(
 def build_zone_demand(
     velocity_result: MrwaSurfaceVelocityResult,
 ) -> FloodwayZoneDemand:
-    """Convert a supported/intermediate velocity result into distinct physical demands."""
+    """Derive floodway zone demands at the adopted surface velocity.
+
+    Parameters
+    ----------
+    velocity_result : MrwaSurfaceVelocityResult
+        MRWA surface velocity, energy and applicability for one zone.
+
+    Returns
+    -------
+    FloodwayZoneDemand
+        Demand with pressure (Pa), momentum flux per width (N/m), velocity
+        head (m), depth (m) and dimensionless rectangular Froude number.
+
+    Notes
+    -----
+    Depth is q/V where velocity is positive. Froude number requires
+    positive depth. Specific energy retains the steady-state value.
+    Legacy reproduction is assigned to the MRWA compliance layer, and
+    other states use the diagnostic layer.
+    """
     velocity = velocity_result.adopted_velocity
     depth = velocity_result.unit_discharge / velocity if velocity > 0.0 else None
     return FloodwayZoneDemand(
@@ -163,7 +264,24 @@ def build_zone_demand(
 
 
 def select_governing_unit_discharge(candidates: Sequence[GoverningFloodwayDemand]) -> GoverningFloodwayDemand:
-    """Return the candidate with the maximum unit-discharge demand."""
+    """Select the candidate with the highest unit discharge demand.
+
+    Parameters
+    ----------
+    candidates : sequence of GoverningFloodwayDemand
+        Demands with their scenario and zone context.
+
+    Returns
+    -------
+    GoverningFloodwayDemand
+        Candidate with the largest unit discharge (m²/s). The earliest
+        candidate in input order is returned on a tie.
+
+    Raises
+    ------
+    ValueError
+        If the candidate sequence is empty.
+    """
     if not candidates:
         msg = "candidates must contain at least one demand."
         raise ValueError(msg)
@@ -171,7 +289,24 @@ def select_governing_unit_discharge(candidates: Sequence[GoverningFloodwayDemand
 
 
 def select_governing_velocity(candidates: Sequence[GoverningFloodwayDemand]) -> GoverningFloodwayDemand:
-    """Return the candidate with the maximum velocity demand."""
+    """Select the candidate with the highest velocity demand.
+
+    Parameters
+    ----------
+    candidates : sequence of GoverningFloodwayDemand
+        Demands with their scenario and zone context.
+
+    Returns
+    -------
+    GoverningFloodwayDemand
+        Candidate with the largest velocity (m/s). The earliest
+        candidate in input order is returned on a tie.
+
+    Raises
+    ------
+    ValueError
+        If the candidate sequence is empty.
+    """
     if not candidates:
         msg = "candidates must contain at least one demand."
         raise ValueError(msg)
@@ -179,7 +314,24 @@ def select_governing_velocity(candidates: Sequence[GoverningFloodwayDemand]) -> 
 
 
 def select_governing_dynamic_pressure(candidates: Sequence[GoverningFloodwayDemand]) -> GoverningFloodwayDemand:
-    """Return the candidate with the maximum dynamic-pressure demand."""
+    """Select the candidate with the highest dynamic pressure demand.
+
+    Parameters
+    ----------
+    candidates : sequence of GoverningFloodwayDemand
+        Demands with their scenario and zone context.
+
+    Returns
+    -------
+    GoverningFloodwayDemand
+        Candidate with the largest dynamic pressure (Pa). The earliest
+        candidate in input order is returned on a tie.
+
+    Raises
+    ------
+    ValueError
+        If the candidate sequence is empty.
+    """
     if not candidates:
         msg = "candidates must contain at least one demand."
         raise ValueError(msg)
@@ -187,7 +339,24 @@ def select_governing_dynamic_pressure(candidates: Sequence[GoverningFloodwayDema
 
 
 def select_governing_momentum_flux(candidates: Sequence[GoverningFloodwayDemand]) -> GoverningFloodwayDemand:
-    """Return the candidate with the maximum momentum-flux-per-width demand."""
+    """Select the candidate with the highest momentum flux per unit width demand.
+
+    Parameters
+    ----------
+    candidates : sequence of GoverningFloodwayDemand
+        Demands with their scenario and zone context.
+
+    Returns
+    -------
+    GoverningFloodwayDemand
+        Candidate with the largest momentum flux per unit width (N/m). The earliest
+        candidate in input order is returned on a tie.
+
+    Raises
+    ------
+    ValueError
+        If the candidate sequence is empty.
+    """
     if not candidates:
         msg = "candidates must contain at least one demand."
         raise ValueError(msg)

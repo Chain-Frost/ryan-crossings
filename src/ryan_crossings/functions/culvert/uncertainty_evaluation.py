@@ -51,11 +51,48 @@ def _sample_barrel(barrel: CulvertBarrel, sample: HydraulicSample) -> CulvertBar
 def sampled_crossing_inputs(
     crossing: CrossingDefinition, scenario: Scenario, sample: HydraulicSample
 ) -> tuple[CulvertCrossing, float, TailwaterInput]:
-    """Apply absolute SI values; barrel parameters affect every group in the crossing.
+    """Apply one hydraulic sample to solver-ready crossing inputs.
 
-    Sampled discharge replaces total crossing flow; the upstream solver allocates flow
-    to groups and roadway. Sampled tailwater replaces the boundary with an absolute
-    elevation. Unvaried boundaries are resolved by the solver at the sampled discharge.
+    Parameters
+    ----------
+    crossing : CrossingDefinition
+        Base crossing and barrel-group definitions.
+    scenario : Scenario
+        Scenario with a base discharge and downstream boundary condition.
+    sample : HydraulicSample
+        Absolute parameter values in SI. Total discharge is in m³/s, tailwater
+        elevation is in metres, and Manning n and entrance-loss coefficient
+        use the solver's SI conventions.
+
+    Returns
+    -------
+    crossing_input : CulvertCrossing
+        Solver input with sampled Manning roughness and entrance loss
+        applied to every barrel group.
+    discharge : float
+        Total discharge in m³/s.
+    tailwater : TailwaterInput
+        Tailwater condition, or the sampled absolute elevation in metres.
+
+    Notes
+    -----
+    Ryan Culverts allocates total discharge to barrel groups and roadway.
+    Unvaried downstream conditions are resolved by the solver at the
+    resulting discharge.
+
+    Examples
+    --------
+    >>> from culvert_solver import HydraulicUncertaintyParameter, SampledParameter, SourceReference
+    >>> from ryan_crossings.classes.culvert import CulvertGroupDefinition, RectangularBarrelDefinition
+    >>> source = SourceReference("demo", "Example", "1", "flow", None, "Illustrative discharge")
+    >>> barrel = RectangularBarrelDefinition(1000, 1000, 40, 10, 9.5, 0.015)
+    >>> crossing = CrossingDefinition("Box", (CulvertGroupDefinition("A", barrel),))
+    >>> scenario = Scenario("Design", 2.0, 9.5)
+    >>> value = SampledParameter(HydraulicUncertaintyParameter.DISCHARGE, 4.0, "m3/s", source)
+    >>> sample = HydraulicSample((value,), "flow")
+    >>> _, discharge, tailwater = sampled_crossing_inputs(crossing, scenario, sample)
+    >>> (discharge, tailwater)
+    (4.0, 9.5)
     """
     base = build_solver_crossing(crossing)
     varied = CulvertCrossing(
@@ -79,7 +116,33 @@ def evaluate_crossing_sample(
     *,
     alternative: Alternative | None = None,
 ) -> StudyEvaluation:
-    """Retain input-domain and convergence failures; unexpected programming errors propagate."""
+    """Solve one sampled hydraulic state and retain its outcome.
+
+    Parameters
+    ----------
+    crossing : CrossingDefinition
+        Base crossing and barrel-group definitions.
+    scenario : Scenario
+        Scenario with a base discharge and downstream boundary condition.
+    sample : HydraulicSample
+        Absolute parameter values in SI. Total discharge is in m³/s, tailwater
+        elevation is in metres, and Manning n and entrance-loss coefficient
+        use the solver's SI conventions.
+    alternative : Alternative or None, optional
+        Alternative associated with the crossing, if applicable.
+
+    Returns
+    -------
+    StudyEvaluation
+        Evaluation with the solved scenario and hydraulic status, or a
+        structured invalid-input or convergence failure.
+
+    Notes
+    -----
+    The public Ryan Culverts solver performs the calculation. Unhandled
+    exceptions propagate to the caller. A sampled tailwater elevation
+    supersedes any original scenario tailwater override metadata.
+    """
     try:
         varied, discharge, tailwater = sampled_crossing_inputs(crossing, scenario, sample)
         hydraulic = solve_crossing_hydraulics(varied, total_discharge=discharge, tailwater=tailwater)

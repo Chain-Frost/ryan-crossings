@@ -70,7 +70,49 @@ def scenario_criterion_checks(
     crossing: CrossingDefinition,
     criteria: DesignCriteria,
 ) -> tuple[DesignCriterionCheck, ...]:
-    """Evaluate the active criteria and retain their actual comparison inputs."""
+    """Evaluate active design criteria and retain their comparison inputs.
+
+    Parameters
+    ----------
+    result : ScenarioResult
+        Solved scenario with hydraulic result and status.
+    crossing : CrossingDefinition
+        Geometry for the solved crossing, with barrel dimensions in mm and
+        invert and crest elevations in metres on the result datum.
+    criteria : DesignCriteria
+        Enabled design limits. Upper and lower limits are inclusive.
+
+    Returns
+    -------
+    tuple of DesignCriterionCheck
+        Checks with measured value, limit, comparison, units and failure
+        reason where applicable. Criteria with no configured limit are omitted.
+
+    Notes
+    -----
+    Headwater depth is relative to the lowest inlet. Headwater ratio is
+    the maximum of the individual group ratios. For each group, divide
+    depth above its inlet by its diameter or rise. Total structure width sums nominal barrel
+    widths or diameters. Freeboard is crest elevation minus headwater
+    elevation and fails its check when a crest is missing. Velocity is
+    in m/s and roadway discharge is in m³/s.
+
+    Examples
+    --------
+    >>> from culvert_solver import CrossingHydraulicResult
+    >>> from ryan_crossings.classes.culvert import CulvertGroupDefinition, RectangularBarrelDefinition
+    >>> barrel = RectangularBarrelDefinition(1000, 1000, 40, 10, 9.5, 0.015)
+    >>> crossing = CrossingDefinition("Box", (CulvertGroupDefinition("A", barrel),))
+    >>> hydraulic = CrossingHydraulicResult(
+    ...     headwater_elevation=10.5, total_discharge=0.0,
+    ...     tailwater_elevation=10.5, group_results=(),
+    ... )
+    >>> result = ScenarioResult("Box", "Design", hydraulic)
+    >>> criteria = DesignCriteria(maximum_headwater_depth=0.5, require_resolved_result=False)
+    >>> (check,) = scenario_criterion_checks(result, crossing, criteria)
+    >>> check.passed
+    True
+    """
     hydraulic = result.hydraulic_result
     scenario = result.scenario_name
     minimum_inlet = min(group.barrel.inlet_invert for group in crossing.groups)
@@ -150,7 +192,24 @@ def assess_scenario(
     crossing: CrossingDefinition,
     criteria: DesignCriteria,
 ) -> tuple[str, ...]:
-    """Return governing failure reasons for one scenario, or an empty tuple when it passes."""
+    """Return failure reasons for one scenario.
+
+    Parameters
+    ----------
+    result : ScenarioResult
+        Solved scenario with hydraulic result and status.
+    crossing : CrossingDefinition
+        Geometry for the solved crossing, with barrel dimensions in mm and
+        invert and crest elevations in metres on the result datum.
+    criteria : DesignCriteria
+        Enabled design limits. Upper and lower limits are inclusive.
+
+    Returns
+    -------
+    tuple of str
+        Failure messages in the same order as the corresponding criterion
+        checks. An empty tuple indicates that no active criterion failed.
+    """
     return tuple(
         check.failure_reason
         for check in scenario_criterion_checks(result, crossing, criteria)

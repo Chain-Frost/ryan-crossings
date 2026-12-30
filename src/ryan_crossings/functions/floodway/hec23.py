@@ -34,7 +34,45 @@ def hec23_overtopping_riprap_d50(
     angle_of_repose_degrees: float,
     ku: float = HEC23_SI_KU,
 ) -> float:
-    """Return HEC-23 DG5 Equation 5.2 minimum median rock size ``d50`` in metres."""
+    """Compute the minimum median stone size for overtopping riprap.
+
+    Parameters
+    ----------
+    unit_discharge : float
+        Positive overtopping discharge per unit width in m²/s.
+    slope : float
+        Positive downstream embankment slope in m/m.
+    uniformity_coefficient : float
+        Positive dimensionless gradation uniformity coefficient, d60/d10.
+    specific_gravity : float
+        Riprap specific gravity relative to water, greater than 1.
+    angle_of_repose_degrees : float
+        Positive riprap angle of repose in degrees.
+    ku : float, optional
+        Positive empirical unit coefficient. Defaults to the SI value 0.55.
+
+    Returns
+    -------
+    float
+        Theoretical minimum median stone diameter in metres.
+
+    Raises
+    ------
+    ValueError
+        If inputs violate the stated ranges or give a nonpositive stability
+        denominator.
+
+    Notes
+    -----
+    The slope angle is arctan(slope). Use the result to select an
+    appropriate standard gradation.
+
+    References
+    ----------
+    FHWA HEC-23, Third Edition, Volume II, Design Guideline 5, Riprap Design for
+    Embankment Overtopping (FHWA-NHI-09-112),
+    Equation 5.2.
+    """
     q = _positive(unit_discharge, "unit_discharge")
     s = _positive(slope, "slope")
     cu = _positive(uniformity_coefficient, "uniformity_coefficient")
@@ -63,7 +101,36 @@ def hec23_interstitial_velocity(
     uniformity_coefficient: float,
     gravity: float = GRAVITY,
 ) -> float:
-    """Return HEC-23 DG5 Equation 5.1 interstitial velocity in m/s."""
+    """Estimate local velocity within the voids of a riprap layer.
+
+    Parameters
+    ----------
+    d50_m : float
+        Positive median riprap stone diameter in metres.
+    slope : float
+        Positive downstream embankment slope in m/m.
+    uniformity_coefficient : float
+        Positive dimensionless gradation uniformity coefficient, d60/d10.
+    gravity : float, optional
+        Positive gravitational acceleration in m/s². Defaults to 9.80665.
+
+    Returns
+    -------
+    float
+        Interstitial velocity in m/s. Multiply by porosity to obtain the
+        layer-average velocity for discharge calculations.
+
+    Raises
+    ------
+    ValueError
+        If any input is nonfinite or outside its stated range.
+
+    References
+    ----------
+    FHWA HEC-23, Third Edition, Volume II, Design Guideline 5, Riprap Design for
+    Embankment Overtopping (FHWA-NHI-09-112),
+    Equation 5.1.
+    """
     d50 = _positive(d50_m, "d50_m")
     s = _positive(slope, "slope")
     cu = _positive(uniformity_coefficient, "uniformity_coefficient")
@@ -78,10 +145,39 @@ def hec23_allowable_surface_depth(
     specific_gravity: float,
     angle_of_repose_degrees: float,
 ) -> float:
-    """Return HEC-23 DG5 Equation 5.3 allowable surface-flow depth in metres.
+    """Compute allowable flow depth over riprap on a mild slope.
 
-    Equation 5.3 is the mild-slope branch and is only used for slopes less than
-    1V:4H (``S < 0.25``). Steeper slopes are designed for fully interstitial flow.
+    Parameters
+    ----------
+    d50_m : float
+        Positive median riprap stone diameter in metres.
+    slope : float
+        Positive downstream embankment slope in m/m, strictly below 0.25.
+    specific_gravity : float
+        Riprap specific gravity relative to water, greater than 1.
+    angle_of_repose_degrees : float
+        Positive riprap angle of repose in degrees.
+
+    Returns
+    -------
+    float
+        Allowable surface-flow depth above riprap in metres.
+
+    Raises
+    ------
+    ValueError
+        If any input is nonfinite or outside its stated range.
+
+    Notes
+    -----
+    At slopes of 1V:4H or steeper the design procedure uses fully
+    interstitial flow.
+
+    References
+    ----------
+    FHWA HEC-23, Third Edition, Volume II, Design Guideline 5, Riprap Design for
+    Embankment Overtopping (FHWA-NHI-09-112),
+    Equation 5.3.
     """
     d50 = _positive(d50_m, "d50_m")
     s = _positive(slope, "slope")
@@ -97,13 +193,74 @@ def hec23_allowable_surface_depth(
 
 
 def hec23_manning_roughness(d50_m: float) -> float:
-    """Return the SI Manning-Strickler roughness used in the DG5 worked example."""
+    """Estimate SI Manning roughness for riprap.
+
+    Parameters
+    ----------
+    d50_m : float
+        Positive median riprap stone diameter in metres.
+
+    Returns
+    -------
+    float
+        Manning n for surface flow over the selected stone size.
+
+    Raises
+    ------
+    ValueError
+        If any input is nonfinite or outside its stated range.
+
+    Notes
+    -----
+    Uses 0.0414 d50**(1/6) as in the DG5 worked example.
+
+    References
+    ----------
+    FHWA HEC-23, Third Edition, Volume II, Design Guideline 5, Riprap Design for
+    Embankment Overtopping (FHWA-NHI-09-112),
+    worked example.
+
+    Examples
+    --------
+    >>> hec23_manning_roughness(1.0)
+    0.0414
+    """
     d50 = _positive(d50_m, "d50_m")
     return HEC23_SI_MANNING_STRICKLER * d50 ** (1.0 / 6.0)
 
 
 def hec23_surface_unit_discharge(*, depth_m: float, slope: float, roughness: float) -> float:
-    """Return unit discharge over riprap using the SI Manning relationship in DG5."""
+    """Compute surface unit discharge over riprap.
+
+    Parameters
+    ----------
+    depth_m : float
+        Positive surface water depth above riprap in metres.
+    slope : float
+        Positive downstream embankment slope in m/m.
+    roughness : float
+        Positive Manning roughness n for the SI equation.
+
+    Returns
+    -------
+    float
+        Discharge per unit width in m²/s.
+
+    Raises
+    ------
+    ValueError
+        If any input is nonfinite or outside its stated range.
+
+    Notes
+    -----
+    Uses the wide-section Manning relationship y**(5/3) sqrt(S)/n in DG5.
+
+    References
+    ----------
+    FHWA HEC-23, Third Edition, Volume II, Design Guideline 5, Riprap Design for
+    Embankment Overtopping (FHWA-NHI-09-112),
+    worked example.
+    """
     depth = _positive(depth_m, "depth_m")
     s = _positive(slope, "slope")
     n = _positive(roughness, "roughness")
@@ -120,21 +277,51 @@ def evaluate_hec23_overtopping_riprap(
     angle_of_repose_degrees: float,
     selected_d50_m: float,
 ) -> Hec23OvertoppingRiprapResult:
-    """Evaluate the HEC-23 DG5 riprap sizing/layer-capacity procedure.
+    """Evaluate a selected riprap gradation against overtopping demand.
 
-    Equation 5.2 first establishes the theoretical minimum ``d50``. HEC-23 then
-    requires selection of an appropriate standard gradation. The selected median
-    size is therefore an explicit input here and is used for Equation 5.1 and all
-    subsequent layer-capacity checks. An undersized selected class is returned
-    as a failed design check rather than raised as invalid input. This function
-    does not infer a standard gradation class from an incomplete or unverified
-    table transcription.
+    Parameters
+    ----------
+    unit_discharge : float
+        Positive overtopping discharge per unit width in m²/s.
+    slope : float
+        Positive downstream embankment slope in m/m.
+    uniformity_coefficient : float
+        Positive dimensionless gradation uniformity coefficient, d60/d10.
+    porosity : float
+        Void fraction of the riprap layer, strictly between 0 and 1.
+    specific_gravity : float
+        Riprap specific gravity relative to water, greater than 1.
+    angle_of_repose_degrees : float
+        Positive riprap angle of repose in degrees.
+    selected_d50_m : float
+        Positive median diameter in metres for the selected standard gradation.
 
-    For slopes greater than or equal to 0.25, all flow must remain interstitial;
-    if a 2 ``d50`` layer is insufficient, the source procedure moves to the next
-    gradation rather than increasing layer thickness. For milder slopes, surface
-    flow is allowed and an intermediate thickness up to 4 ``d50`` may complete
-    the design before a larger gradation is required.
+    Returns
+    -------
+    Hec23OvertoppingRiprapResult
+        Minimum and selected stone size (m), velocities (m/s), flow split
+        (m²/s), and layer capacity and thickness checks. Recommended thickness
+        is in metres when the gradation passes.
+
+    Raises
+    ------
+    ValueError
+        If inputs violate the stated ranges or the stability denominators
+        are nonpositive.
+
+    Notes
+    -----
+    An undersized selected class returns a failed design check.
+    At slopes of 0.25 or steeper, all flow is interstitial and an
+    insufficient two-diameter layer requires a larger gradation. For milder
+    slopes the calculation considers surface flow when needed and allows
+    layer thickness up to four diameters. The caller selects the gradation.
+
+    References
+    ----------
+    FHWA HEC-23, Third Edition, Volume II, Design Guideline 5, Riprap Design for
+    Embankment Overtopping (FHWA-NHI-09-112),
+    Equations 5.1 to 5.3.
     """
     q = _positive(unit_discharge, "unit_discharge")
     s = _positive(slope, "slope")

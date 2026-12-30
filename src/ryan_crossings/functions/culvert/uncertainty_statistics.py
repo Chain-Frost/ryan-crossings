@@ -74,11 +74,40 @@ def _metric_summary(
 def aggregate_study_evaluations(
     evaluations: Sequence[StudyEvaluation], study: UncertaintyStudy
 ) -> tuple[StudySummary, ...]:
-    """Keep every outcome in counts; statistics use only explicitly accepted statuses.
+    """Summarise conditional hydraulic outputs by crossing, scenario and alternative.
 
-    Percentiles use linear interpolation at (n-1)*p/100. They describe the eligible
-    sample population, including equal weighting of bounded grid points. They are
-    neither confidence limits nor a hydraulic capacity determination.
+    Parameters
+    ----------
+    evaluations : sequence of StudyEvaluation
+        Completed sample evaluations, including failed and unresolved outcomes.
+    study : UncertaintyStudy
+        Configuration specifying eligible statuses and requested percentiles.
+
+    Returns
+    -------
+    tuple of StudySummary
+        Group summaries in order of first appearance. Include outcome counts
+        and diagnostics across all evaluations, and statistics over finite
+        values from eligible statuses. Elevations and depths are in metres,
+        velocities in m/s and discharges in m³/s.
+
+    Notes
+    -----
+    Percentiles linearly interpolate sorted values at (n-1)*p/100.
+    Each eligible sample contributes equally, including bounded grid
+    points. These empirical summaries describe the eligible population.
+    They have no confidence-limit or hydraulic-capacity interpretation.
+
+    Examples
+    --------
+    >>> from culvert_solver import BoundedParameterSpec, HydraulicUncertaintyParameter, ParameterBounds, SourceReference
+    >>> from ryan_crossings.classes.culvert import UncertaintySamplingMode
+    >>> source = SourceReference("demo", "Example", "1", "bounds", None, "Illustrative bounds")
+    >>> parameter = HydraulicUncertaintyParameter.DISCHARGE
+    >>> spec = BoundedParameterSpec(parameter, ParameterBounds(2.0, 4.0, parameter.unit), source)
+    >>> study = UncertaintyStudy("Flow", UncertaintySamplingMode.BOUNDED_SWEEP, (spec,), 2)
+    >>> aggregate_study_evaluations((), study)
+    ()
     """
     grouped: dict[tuple[str, str, str | None], list[StudyEvaluation]] = {}
     for evaluation in evaluations:

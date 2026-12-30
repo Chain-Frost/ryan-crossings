@@ -34,3 +34,15 @@ where = ["src"]
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib --strict-markers -rs"
 markers = ["slow: optional longer-running integration checks"]
+
+[tool.scientific-docstrings]
+modules = [
+  "ryan_crossings.functions.culvert.assessment",
+  "ryan_crossings.functions.culvert.uncertainty",
+  "ryan_crossings.functions.culvert.uncertainty_evaluation",
+  "ryan_crossings.functions.culvert.uncertainty_statistics",
+  "ryan_crossings.functions.floodway.assessment",
+  "ryan_crossings.functions.floodway.hec23",
+  "ryan_crossings.functions.floodway.hydraulics",
+  "ryan_crossings.functions.floodway.mrwa_protection",
+]
