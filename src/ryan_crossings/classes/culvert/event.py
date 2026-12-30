@@ -1,12 +1,18 @@
 """Imported hydraulic event targets; no hydrology is performed here."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import isfinite
+
+from ryan_core.functions.engineering_units import Quantity
 
 
 @dataclass(frozen=True, slots=True)
 class EventDefinition:
-    """One imported event with exactly one supplied hydraulic target."""
+    """One imported event with exactly one supplied hydraulic target.
+
+    For explicitly declared discharges, discharge_declaration records the
+    effective m³/s quantity and retains a different supplied label or scale.
+    """
 
     name: str | None = None
     aep_percent: float | None = None
@@ -15,6 +21,7 @@ class EventDefinition:
     tailwater_elevation_m: float | None = None
     source: str | None = None
     notes: str = ""
+    discharge_declaration: Quantity | None = field(default=None, kw_only=True, compare=False)
 
     def __post_init__(self) -> None:
         name = None if self.name is None else self.name.strip()
@@ -39,6 +46,12 @@ class EventDefinition:
             raise ValueError(msg)
         if self.discharge_m3s is not None and self.discharge_m3s <= 0.0:
             msg = "discharge_m3s must be strictly positive."
+            raise ValueError(msg)
+        declaration = self.discharge_declaration
+        if declaration is not None and (
+            self.discharge_m3s is None or declaration.value_in("m³/s") != self.discharge_m3s
+        ):
+            msg = "discharge_declaration must match the effective discharge_m3s."
             raise ValueError(msg)
         object.__setattr__(self, "name", name or None)
         source = None if self.source is None else self.source.strip()

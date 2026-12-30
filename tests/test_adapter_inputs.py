@@ -20,7 +20,7 @@ from ryan_crossings.classes.culvert import (
 )
 from ryan_crossings.functions.culvert.adapter import build_solver_barrel
 from ryan_crossings.functions.culvert.config import export_project_json, load_project_json
-from ryan_crossings.functions.culvert.event_import import load_event_csv
+from ryan_crossings.functions.culvert.event_import import load_event_csv, parse_event_csv_bytes
 
 
 def _definition() -> HorizontalEllipseBarrelDefinition:
@@ -123,6 +123,38 @@ def test_explicit_box_and_elliptical_roughness_sources_are_retained() -> None:
         assert barrel.roughness == pytest.approx(0.015)
         assert barrel.roughness_source == source
         assert barrel.roughness_selection_basis.value == "user_override"
+
+
+def test_event_csv_converts_declared_discharge_and_keeps_evidence() -> None:
+    (canonical,) = parse_event_csv_bytes(b"name,discharge_m3s,source,notes\nDesign,1,Study,reviewed\n")
+    (converted,) = parse_event_csv_bytes(
+        b"name,discharge,discharge_unit,source,notes\nDesign,1000,L/s,Study,reviewed\n"
+    )
+    assert converted == canonical
+    assert converted.discharge_m3s == 1
+    assert canonical.discharge_declaration is None
+    declaration = converted.discharge_declaration
+    assert declaration is not None
+    assert declaration.supplied is not None
+    assert (declaration.value, declaration.unit) == (1, "m³/s")
+    assert (declaration.supplied.value, declaration.supplied.unit) == (1000, "L/s")
+
+
+@pytest.mark.parametrize(
+    ("fields", "values", "message"),
+    [
+        ("discharge,discharge_unit", "1000,", "must be supplied together"),
+        ("discharge,discharge_unit", ",L/s", "must be supplied together"),
+        ("discharge,discharge_unit", "1000,m²/s", "Incompatible units"),
+        ("discharge,discharge_unit", "1000,m³", "Incompatible units"),
+        ("discharge_m3s,discharge_unit", "1,L/s", "Use either"),
+        ("discharge_m3s,discharge,discharge_unit", "1,1000,L/s", "Use either"),
+    ],
+)
+def test_event_csv_rejects_incomplete_or_conflicting_discharge(fields: str, values: str, message: str) -> None:
+    data = f"name,{fields}\nDesign,{values}\n".encode()
+    with pytest.raises(ValueError, match=rf"invalid event CSV row 2.*{message}"):
+        parse_event_csv_bytes(data)
 
 
 def test_import_reports_invalid_row_number(tmp_path: Path) -> None:
