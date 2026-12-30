@@ -3,6 +3,7 @@
 # Unit tests intentionally exercise the implementation helpers under test.
 # pyright: reportPrivateUsage=false
 
+from dataclasses import replace
 from math import isclose
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -136,22 +137,39 @@ class TestHelpers:
 
 
 @pytest.mark.parametrize(
-    ("options", "width", "crest"),
+    ("options", "builder_width", "width", "crest", "width_note"),
     [
-        (run_hy8_bridge.Hy8CulvertOptions(), 9.0, 6.5),
-        (run_hy8_bridge.Hy8CulvertOptions(roadway_width_multiplier=1.0, roadway_crest_offset=2.0), 5.0, 8.0),
+        (run_hy8_bridge.Hy8CulvertOptions(), None, 9.0, 6.5, "road width=assumed (9.0 m)"),
         (
-            run_hy8_bridge.Hy8CulvertOptions(
-                roadway_width_builder=lambda _record, _options: 12.0,
-                roadway_crest_builder=lambda _record, _options: 20.0,
-            ),
+            run_hy8_bridge.Hy8CulvertOptions(roadway_width_multiplier=1.0, roadway_crest_offset=2.0),
+            None,
+            5.0,
+            8.0,
+            "road width=assumed (5.0 m), requested 1.5 m, minimum 5.0 m applied",
+        ),
+        (
+            run_hy8_bridge.Hy8CulvertOptions(roadway_crest_builder=lambda _record, _options: 20.0),
+            12.0,
             12.0,
             20.0,
+            "road width=override (12.0 m)",
+        ),
+        (
+            run_hy8_bridge.Hy8CulvertOptions(roadway_crest_builder=lambda _record, _options: 20.0),
+            3.0,
+            5.0,
+            20.0,
+            "road width=override (5.0 m), requested 3.0 m, minimum 5.0 m applied",
         ),
     ],
 )
 def test_maximums_project_constant_roadway_roundtrip(
-    tmp_path: Path, options: run_hy8_bridge.Hy8CulvertOptions, width: float, crest: float
+    tmp_path: Path,
+    options: run_hy8_bridge.Hy8CulvertOptions,
+    builder_width: float | None,
+    width: float,
+    crest: float,
+    width_note: str,
 ) -> None:
     """Use the actual published HY-8 model, writer and reader without executing HY-8."""
     maximums = pd.DataFrame(
@@ -171,7 +189,11 @@ def test_maximums_project_constant_roadway_roundtrip(
             }
         ]
     )
+    width_builder = None if builder_width is None else MagicMock(return_value=builder_width)
+    options = replace(options, roadway_width_builder=width_builder)
     project = run_hy8_bridge.maximums_dataframe_to_project(maximums, project_title="Roadway test", options=options)
+    if width_builder is not None:
+        width_builder.assert_called_once()
     assert len(project.crossings) == 1
     roadway = project.crossings[0].roadway
     assert roadway.shape == RoadwayShape.CONSTANT
@@ -188,11 +210,13 @@ def test_maximums_project_constant_roadway_roundtrip(
     notes = reloaded.crossings[0].notes
     origin = "override" if options.roadway_crest_builder else "assumed"
     assert f"crest={origin} ({crest} m)" in notes
-    assert f"road width={origin} ({width} m)" in notes
+    assert width_note in notes.split("; ")
     assert "pBlockage=unknown, assumed zero" in notes
-    assert isclose(saved.width, width, abs_tol=2e-7)
-    assert all(isclose(x, y, abs_tol=2e-7) for x, y in zip(saved.stations, roadway.stations, strict=True))
-    assert all(isclose(x, y, abs_tol=2e-7) for x, y in zip(saved.elevations, roadway.elevations, strict=True))
+    assert isclose(saved.width, width, rel_tol=0, abs_tol=2e-7)
+    assert all(isclose(x, y, rel_tol=0, abs_tol=2e-7) for x, y in zip(saved.stations, roadway.stations, strict=True))
+    assert all(
+        isclose(x, y, rel_tol=0, abs_tol=2e-7) for x, y in zip(saved.elevations, roadway.elevations, strict=True)
+    )
 
 
 def _box(**overrides: object) -> dict[str, object]:
