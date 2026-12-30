@@ -25,7 +25,57 @@ def generate_rectangular_candidates(
     rises_mm: tuple[float, ...],
     quantities: tuple[int, ...],
 ) -> tuple[DesignCandidate, ...]:
-    """Generate the Cartesian product of explicit box sizes and quantities."""
+    """Generate rectangular culvert candidates from explicit sizes and counts.
+
+    Parameters
+    ----------
+    template : CrossingDefinition
+        Crossing with exactly one rectangular barrel group. Each
+        candidate inherits its length, inverts, roughness and other
+        site and crossing data.
+    spans_mm : tuple of float
+        Non-empty tuple of candidate internal spans in millimetres, supplied
+        in iteration order. Each span must be finite and positive.
+    rises_mm : tuple of float
+        Non-empty tuple of candidate internal rises in millimetres, supplied
+        in iteration order. Each rise must be finite and positive.
+    quantities : tuple of int
+        Non-empty tuple of positive integer counts of identical
+        parallel barrels.
+
+    Returns
+    -------
+    tuple of DesignCandidate
+        One candidate per combination in span, rise, then quantity
+        iteration order, preserving repeated inputs. Candidate names
+        encode count, span and rise as ``<count>x_<span>x<rise>_mm``.
+
+    Raises
+    ------
+    ValueError
+        The template does not contain exactly one rectangular group,
+        an input tuple is empty, a dimension is invalid, or a count is
+        not a positive integer.
+
+    Notes
+    -----
+    Combinations are based on caller-supplied sizes. The result does
+    not establish product availability or hydraulic suitability.
+
+    Examples
+    --------
+    >>> from ryan_crossings.classes.culvert.crossing import CrossingDefinition
+    >>> from ryan_crossings.classes.culvert.crossing import CulvertGroupDefinition
+    >>> from ryan_crossings.classes.culvert.crossing import RectangularBarrelDefinition
+    >>> from ryan_crossings.functions.culvert.candidate_generation import generate_rectangular_candidates
+    >>> barrel = RectangularBarrelDefinition(900, 600, 20, 4, 3, 0.013)
+    >>> template = CrossingDefinition("Site", (CulvertGroupDefinition("Box", barrel),))
+    >>> candidates = generate_rectangular_candidates(
+    ...     template, spans_mm=(900, 1200), rises_mm=(600,), quantities=(1, 2)
+    ... )
+    >>> [candidate.name for candidate in candidates]
+    ['1x_900x600_mm', '2x_900x600_mm', '1x_1200x600_mm', '2x_1200x600_mm']
+    """
     group = _single_group(template)
     if not isinstance(group.barrel, RectangularBarrelDefinition):
         msg = "template must contain one rectangular barrel group."
@@ -52,7 +102,54 @@ def generate_circular_candidates(
     diameters_mm: tuple[float, ...],
     quantities: tuple[int, ...],
 ) -> tuple[DesignCandidate, ...]:
-    """Generate the Cartesian product of explicit pipe diameters and quantities."""
+    """Generate circular culvert candidates from explicit sizes and counts.
+
+    Parameters
+    ----------
+    template : CrossingDefinition
+        Crossing with exactly one circular barrel group. Each candidate
+        inherits its length, inverts, material, roughness inputs and
+        other site and crossing data.
+    diameters_mm : tuple of float
+        Non-empty tuple of finite, positive internal diameters in
+        millimetres, supplied in iteration order.
+    quantities : tuple of int
+        Non-empty tuple of positive integer counts of identical
+        parallel barrels.
+
+    Returns
+    -------
+    tuple of DesignCandidate
+        One candidate per diameter and count pair, in diameter then
+        quantity iteration order, preserving repeated inputs. Candidate
+        names encode count and diameter as ``<count>x_<diameter>_mm``.
+
+    Raises
+    ------
+    ValueError
+        The template does not contain exactly one circular group,
+        an input tuple is empty, a diameter is invalid, or a count is
+        not a positive integer.
+
+    Notes
+    -----
+    Combinations are based on caller-supplied sizes. The result does
+    not establish product availability or hydraulic suitability.
+
+    Examples
+    --------
+    >>> from ryan_crossings.classes.culvert.crossing import CircularBarrelDefinition
+    >>> from ryan_crossings.classes.culvert.crossing import CrossingDefinition
+    >>> from ryan_crossings.classes.culvert.crossing import CulvertGroupDefinition
+    >>> from ryan_crossings.functions.culvert.candidate_generation import generate_circular_candidates
+    >>> barrel = CircularBarrelDefinition(750, 20, 4, 3)
+    >>> template = CrossingDefinition("Site", (CulvertGroupDefinition("Pipe", barrel),))
+    >>> candidates = generate_circular_candidates(template, diameters_mm=(750, 900), quantities=(2,))
+    >>> [candidate.name for candidate in candidates]
+    ['2x_750_mm', '2x_900_mm']
+    >>> candidates[1].crossing.groups[0].barrel.inlet_invert
+    4.0
+    """
     group = _single_group(template)
     if not isinstance(group.barrel, CircularBarrelDefinition):
         msg = "template must contain one circular barrel group."

@@ -110,7 +110,7 @@ jobs:
           python -m pip install "${wheels[0]}[full]" -r ci/test-requirements.txt
           python -m pip check
           python -I ci/smoke.py
-      - uses: Chain-Frost/ryan-tools/.github/actions/specialist-runtime@63bb11e8e55ff9bb0d8120711203434f5cb31575
+      - uses: Chain-Frost/ryan-tools/.github/actions/specialist-runtime@38f633bbb268b2632e90ae35354211df90e7491b
         with:
           python: ${{ matrix.python }}
           validation-first: >-
