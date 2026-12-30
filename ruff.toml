@@ -109,7 +109,7 @@ convention = "numpy"
 
 [lint.per-file-ignores]
 # Match the scientific modules selected in pyproject.toml.
-"!{src/ryan_crossings/functions/culvert/assessment.py,src/ryan_crossings/functions/culvert/uncertainty.py,src/ryan_crossings/functions/culvert/uncertainty_evaluation.py,src/ryan_crossings/functions/culvert/uncertainty_statistics.py,src/ryan_crossings/functions/floodway/assessment.py,src/ryan_crossings/functions/floodway/hec23.py,src/ryan_crossings/functions/floodway/hydraulics.py,src/ryan_crossings/functions/floodway/mrwa_protection.py}" = ["D"]
+"!{src/ryan_crossings/classes/floodway/envelope.py,src/ryan_crossings/functions/culvert/tuflow_engines.py,src/ryan_crossings/functions/floodway/envelope.py,src/ryan_crossings/functions/culvert/assessment.py,src/ryan_crossings/functions/culvert/uncertainty.py,src/ryan_crossings/functions/culvert/uncertainty_evaluation.py,src/ryan_crossings/functions/culvert/uncertainty_statistics.py,src/ryan_crossings/functions/floodway/assessment.py,src/ryan_crossings/functions/floodway/hec23.py,src/ryan_crossings/functions/floodway/hydraulics.py,src/ryan_crossings/functions/floodway/mrwa_protection.py}" = ["D"]
 "tests/**/*.py" = ["A", "E402", "INP001", "N", "S101", "S108", "SLF001"]
 "tests/generate_tlf_snapshot.py" = ["BLE001"]
 "tests/regression/test_eg02_regression.py" = ["C901"]
