@@ -34,7 +34,7 @@ python -I ci/smoke.py
 ```
 
 In a separate clean runtime environment, install the built wheel with `[full]`,
-`pytest` and `psutil`. Use the supported Windows HY-8 executable for native parity. The runtime suite uses mocks for the HY-8 adapter.
+the dependencies in `ci/test-requirements.txt`. Use the supported Windows HY-8 executable for native parity. The runtime suite uses mocks for the HY-8 adapter.
 
 ```console
 python -m pip check
