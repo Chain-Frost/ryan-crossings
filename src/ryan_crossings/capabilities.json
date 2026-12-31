@@ -16,13 +16,23 @@
       "criteria": "DesignCriteria with headwater limit in m on the same datum."
     },
     "result": {
-      "failures": "Tuple of failed criteria. An empty tuple applies only to enabled checks."
+      "failures": "Tuple of failed criterion messages. An empty tuple applies only to enabled checks; the resolved-result policy is enabled by default."
     },
     "limits": "Inspect solver status, warning codes and applicability codes. A single design flow does not establish capacity or HY-8 parity.",
-    "example": "from culvert_solver import solve_crossing_hydraulics\n\nfrom ryan_crossings.classes.culvert import (\n    CircularBarrelDefinition,\n    CrossingDefinition,\n    CulvertGroupDefinition,\n    DesignCriteria,\n    ScenarioResult,\n)\nfrom ryan_crossings.functions.culvert import assess_scenario\nfrom ryan_crossings.functions.culvert.adapter import build_solver_crossing\n\nbarrel = CircularBarrelDefinition(\n    diameter_mm=1200, length=40, inlet_invert=10.0, outlet_invert=9.5, roughness=0.013,\n)\ncrossing = CrossingDefinition(\"Example\", (CulvertGroupDefinition(\"Pipe\", barrel),))\nhydraulics = solve_crossing_hydraulics(\n    build_solver_crossing(crossing), total_discharge=1.0, tailwater=9.9,\n)\nresult = ScenarioResult(crossing.name, \"Design\", hydraulics)\ncriteria = DesignCriteria(maximum_headwater_elevation=12.0)\nprint(f\"{hydraulics.headwater_elevation:.3f} m\", hydraulics.status)\nprint(result.warning_codes, result.applicability_codes)\nprint(assess_scenario(result, crossing, criteria))\nassert abs(hydraulics.headwater_elevation - 10.767) < 0.005\nassert assess_scenario(result, crossing, criteria) == ()\n",
-    "expected": "Headwater approximately 10.767 m, no failed criteria.",
+    "example": "from culvert_solver import solve_crossing_hydraulics\n\nfrom ryan_crossings.classes.culvert import (\n    CircularBarrelDefinition,\n    CrossingDefinition,\n    CulvertGroupDefinition,\n    DesignCriteria,\n    ScenarioResult,\n)\nfrom ryan_crossings.functions.culvert import assess_scenario\nfrom ryan_crossings.functions.culvert.adapter import build_solver_crossing\n\nbarrel = CircularBarrelDefinition(\n    diameter_mm=1200, length=40, inlet_invert=10.0, outlet_invert=9.5, roughness=0.013,\n)\ncrossing = CrossingDefinition(\"Example\", (CulvertGroupDefinition(\"Pipe\", barrel),))\nhydraulics = solve_crossing_hydraulics(\n    build_solver_crossing(crossing), total_discharge=1.0, tailwater=9.9,\n)\nresult = ScenarioResult(crossing.name, \"Design\", hydraulics)\ncriteria = DesignCriteria(maximum_headwater_elevation=12.0)\nprint(f\"{hydraulics.headwater_elevation:.3f} m\", hydraulics.status)\nprint(result.warning_codes, result.applicability_codes)\nprint(assess_scenario(result, crossing, criteria))\nassert abs(hydraulics.headwater_elevation - 10.767) < 0.005\nassert assess_scenario(result, crossing, criteria) == ()\n\nstrict_criteria = DesignCriteria(maximum_headwater_elevation=10.5)\n(failure,) = assess_scenario(result, crossing, strict_criteria)\nassert failure == \"Design: headwater elevation 10.767 m exceeds 10.500 m\"\n",
+    "expected": "Headwater is about 10.767 m. A limit of 12.000 m gives no failures. A limit of 10.500 m reports the measured headwater and exceeded limit.",
     "requires": [],
-    "native": false
+    "native": false,
+    "qualification": {
+      "numerical_regression": {
+        "status": "supported",
+        "scope": "Fixed-result tests check measured values, thresholds, comparison operators, units, and failure reasons. A separate regression checks that an unresolved solver status and warning survive assessment and export.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-crossings/blob/739dbe7f32c815103894f918e77e017e74724ad7/tests/culvert/test_assessment.py",
+          "https://github.com/Chain-Frost/ryan-crossings/blob/739dbe7f32c815103894f918e77e017e74724ad7/tests/culvert/test_engineering_evidence.py"
+        ]
+      }
+    }
   },
   {
     "id": "crossing.floodway_overtopping_velocity",
@@ -72,6 +82,43 @@
         "references": [
           "https://github.com/Chain-Frost/ryan-crossings/blob/f89f728672f6dd3a204151921039e0e8cd4420c1/tests/floodway/test_mrwa_examples.py",
           "https://github.com/Chain-Frost/ryan-crossings/blob/f89f728672f6dd3a204151921039e0e8cd4420c1/tests/floodway/test_hydraulics.py"
+        ]
+      }
+    }
+  },
+  {
+    "id": "crossing.load_event_csv",
+    "module": "ryan_crossings.functions.culvert",
+    "function": "load_event_csv",
+    "title": "Read supplied design events from CSV and retain discharge units",
+    "keywords": [
+      "event CSV",
+      "design event",
+      "design discharge",
+      "litres per second",
+      "unit conversion",
+      "flow provenance"
+    ],
+    "inputs": {
+      "path": "Path to an event CSV in source row order. Use discharge_m3s, or the discharge and discharge_unit pair, for a supplied discharge. A row may instead carry a target_headwater_elevation_m. Optional tailwater and headwater elevations are in m on the project datum."
+    },
+    "result": {
+      "events": "Tuple of validated EventDefinition objects in source order.",
+      "discharge_m3s": "Effective supplied discharge in m³/s.",
+      "discharge_declaration": "Quantity with original value and units when a discharge unit was explicitly declared.",
+      "diagnostics": "Invalid structure, incompatible units and conflicting discharge representations raise ValueError. Unreadable files raise OSError."
+    },
+    "limits": "The event data and vertical datum come from the caller. The reader performs conversion and input validation. Hydrology, crossing hydraulics and check criteria are separate workflows.",
+    "example": "from pathlib import Path\nfrom tempfile import TemporaryDirectory\n\nfrom ryan_crossings.functions.culvert import load_event_csv\n\nwith TemporaryDirectory() as directory:\n    path = Path(directory) / \"events.csv\"\n    path.write_text(\n        \"name,discharge,discharge_unit,tailwater_elevation_m,source\\n\"\n        \"Design,1000,L/s,9.9,Hydrology study\\n\",\n        encoding=\"utf-8\",\n    )\n    (event,) = load_event_csv(path)\n\nassert event.name == \"Design\"\nassert event.discharge_m3s == 1.0\nassert event.tailwater_elevation_m == 9.9\nassert event.source == \"Hydrology study\"\ndeclaration = event.discharge_declaration\nassert declaration is not None and declaration.supplied is not None\nassert (declaration.value, declaration.unit) == (1.0, \"m³/s\")\nassert (declaration.supplied.value, declaration.supplied.unit) == (1000.0, \"L/s\")\n",
+    "expected": "The design event retains source Hydrology study and tailwater 9.9 m. The effective discharge is 1.0 m³/s and the supplied declaration remains 1,000 L/s.",
+    "requires": [],
+    "native": false,
+    "qualification": {
+      "numerical_regression": {
+        "status": "supported",
+        "scope": "Tests verify canonical and declared discharge equivalence, original unit retention, and rejection of ambiguous CSV rows and dimensionally incompatible units.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-crossings/blob/739dbe7f32c815103894f918e77e017e74724ad7/tests/test_adapter_inputs.py"
         ]
       }
     }
