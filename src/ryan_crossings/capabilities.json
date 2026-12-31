@@ -23,5 +23,57 @@
     "expected": "Headwater approximately 10.767 m, no failed criteria.",
     "requires": [],
     "native": false
+  },
+  {
+    "id": "crossing.floodway_overtopping_velocity",
+    "module": "ryan_crossings.functions.floodway",
+    "function": "calculate_mrwa_surface_velocity",
+    "title": "Calculate local floodway overtopping velocity from the legacy MRWA guide",
+    "keywords": [
+      "floodway overtopping",
+      "floodway velocity",
+      "MRWA overtopping",
+      "downstream batter velocity"
+    ],
+    "inputs": {
+      "zone": "FloodwayZone identifying the local surface.",
+      "unit_discharge": "Non-negative flow per unit width in m²/s.",
+      "slope": "Local slope in m/m, positive for positive unit discharge.",
+      "roughness": "Positive Manning roughness n in s/m⅓.",
+      "total_head": "Upstream head in m. Required for an attainable velocity.",
+      "coefficient_k": "Optional explicit Figure 4.6 coefficient in m½/s. Supply either K or delta_p.",
+      "delta_p": "Optional downward drop from crest to assessment point in m. With positive head, delta_p / total_head must be in [0, 1.8] for Figure 4.6 reconstruction."
+    },
+    "result": {
+      "steady_state_velocity": "Steady-state velocity in m/s.",
+      "maximum_attainable_velocity": "Optional energy-limited velocity in m/s.",
+      "adopted_velocity": "Lower of the available velocities in m/s.",
+      "specific_energy": "Steady-state specific energy in m.",
+      "applicability": "Returns legacy_reproduction with full inputs and source_data_required when attainable-velocity inputs are incomplete.",
+      "source_id": "MRWA-FLOODWAY-DESIGN-GUIDE-2006-EQ4-7."
+    },
+    "limits": "Use for a supplied local overtopping state in the legacy method's applicable regime. Establish the flow regime and unit discharge independently. The result provides velocity and carries no roadway capacity, native solver parity or project design approval.",
+    "example": "from math import isclose\n\nfrom ryan_crossings.classes.floodway import FloodwayApplicabilityStatus, FloodwayZone\nfrom ryan_crossings.functions.floodway import calculate_mrwa_surface_velocity\n\nstate = dict(\n    zone=FloodwayZone.DOWNSTREAM_BATTER, unit_discharge=1.443,\n    slope=1.0 / 3.0, roughness=0.040,\n)\nresult = calculate_mrwa_surface_velocity(**state, total_head=0.90, delta_p=0.135)\nprint(f\"Adopted velocity: {result.adopted_velocity:.2f} m/s ({result.applicability.value})\")\nprint(result.source_id)\nassert isclose(result.adopted_velocity, 3.51, rel_tol=0, abs_tol=0.05)\nassert result.applicability is FloodwayApplicabilityStatus.LEGACY_REPRODUCTION\nassert result.source_id == \"MRWA-FLOODWAY-DESIGN-GUIDE-2006-EQ4-7\"\n\nincomplete = calculate_mrwa_surface_velocity(**state)\nprint(f\"Without head and drop: {incomplete.applicability.value}\")\nassert incomplete.maximum_attainable_velocity is None\nassert incomplete.applicability is FloodwayApplicabilityStatus.SOURCE_DATA_REQUIRED\n",
+    "expected": "The reconstructed downstream batter velocity is approximately 3.49 m/s, within 0.05 m/s of the Appendix D value of 3.51 m/s, with legacy_reproduction status and MRWA source ID. Omitting head and drop yields source_data_required.",
+    "requires": [],
+    "native": false,
+    "qualification": {
+      "source_reference": {
+        "status": "supported",
+        "scope": "Main Roads Western Australia Floodway Design Guide, document 6702-02-2230, issue 24 April 2006. Equations 4, 6 and 7, Figure 4.6 and Appendix D apply to the legacy local surface-velocity procedure.",
+        "references": [
+          "https://www.mainroads.wa.gov.au/4ac81f/globalassets/technical-commercial/technical-library/structures-engineering/structure-design/technical-design-guidelines/floodway-design-guide.pdf",
+          "https://github.com/Chain-Frost/ryan-crossings/blob/f89f728672f6dd3a204151921039e0e8cd4420c1/src/ryan_crossings/functions/floodway/assessment.py#L27-L125"
+        ]
+      },
+      "numerical_regression": {
+        "status": "supported",
+        "scope": "Reproduction of MRWA Appendix D practical and transition velocities, including the downstream batter benchmark within 0.05 m/s at graph precision. Regression covers missing source data and the Figure 4.6 extrapolation guard.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-crossings/blob/f89f728672f6dd3a204151921039e0e8cd4420c1/tests/floodway/test_mrwa_examples.py",
+          "https://github.com/Chain-Frost/ryan-crossings/blob/f89f728672f6dd3a204151921039e0e8cd4420c1/tests/floodway/test_hydraulics.py"
+        ]
+      }
+    }
   }
 ]

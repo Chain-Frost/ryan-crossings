@@ -7,10 +7,11 @@ if not (callable(assess_scenario)):
     message = "Base API check failed"
     raise SystemExit(message)
 
-# Run only this project's reviewed example from the isolated candidate wheel.
+# Run the published base-install examples from the isolated candidate wheel.
 recipes = json.loads(files("ryan_crossings").joinpath("capabilities.json").read_text(encoding="utf-8"))
-(recipe,) = recipes
-if recipe["id"] != "crossing.assess_scenario":
-    message = "Unexpected installed recipe"
+expected_ids = {"crossing.assess_scenario", "crossing.floodway_overtopping_velocity"}
+if {recipe["id"] for recipe in recipes} != expected_ids:
+    message = "Unexpected installed recipes"
     raise SystemExit(message)
-exec(recipe["example"], {})  # noqa: S102 - trusted wheel smoke test only
+for recipe in recipes:
+    exec(recipe["example"], {})  # noqa: S102 - trusted wheel smoke test only
