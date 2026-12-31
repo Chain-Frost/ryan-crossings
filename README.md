@@ -11,8 +11,10 @@ limits failed and retains the solver diagnostics for review.
 | Assess a floodway | [Floodway functions](src/ryan_crossings/functions/floodway) |
 | Build an HY-8 project from TUFLOW maximums | [Project and report exports](#tuflow-maximums-and-report-exports) · [Windows requirements](#native-hy-8-validation) |
 
-The base wheel includes a tested offline example in [capabilities.json](src/ryan_crossings/capabilities.json).
-With Ryan Tools installed, use `ryan-tools guide crossing.assess_scenario` to inspect its assumptions and expected result.
+The base wheel includes tested offline examples for scenario assessment, floodway velocity and
+event import in [capabilities.json](src/ryan_crossings/capabilities.json). With Ryan Tools installed,
+use `ryan-tools guide crossing.assess_scenario` or `ryan-tools guide crossing.load_event_csv`
+to inspect assumptions, expected results and regression evidence.
 
 ## Install from PyPI
 
