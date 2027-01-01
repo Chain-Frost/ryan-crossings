@@ -24,6 +24,16 @@
     "requires": [],
     "native": false,
     "qualification": {
+      "source_reference": {
+        "status": "supported",
+        "scope": "The Ryan Culverts review identifies FHWA HDS-5 (third edition, 2012, FHWA-HIF-12-026), section 3.1.4 and Appendices A and C, as the hydraulic basis for the SI circular-barrel example. Crossings RCX-01 defines the inclusive, unrounded comparison against a user-supplied limit in metres on the common datum. Hydraulic branch and native acceptance remain subject to solver-specific review.",
+        "references": [
+          "https://www.fhwa.dot.gov/engineering/hydraulics/pubs/12026/hif12026.pdf",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/docs/references.md#fhwa-hds5-2012",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/docs/computational_basis.md",
+          "https://github.com/Chain-Frost/ryan-crossings/blob/c8bcd6cc55f1c568bff05752be8ee2985f188ca8/ENGINEERING_EVIDENCE.md#rcx-01-design-limits-and-solver-status"
+        ]
+      },
       "numerical_regression": {
         "status": "supported",
         "scope": "Fixed-result tests check measured values, thresholds, comparison operators, units, and failure reasons. A separate regression checks that an unresolved solver status and warning survive assessment and export.",
