@@ -124,6 +124,14 @@
     "requires": [],
     "native": false,
     "qualification": {
+      "source_reference": {
+        "status": "supported",
+        "scope": "The Crossings CSV import contract defines the accepted event fields, row order, validation and original unit retention. A supplied discharge is normalized to m³/s, including 1,000 L/s as 1 m³/s. Elevations use metres on the supplied project datum. The importer validates and converts caller-supplied event targets.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-crossings/blob/c8bcd6cc55f1c568bff05752be8ee2985f188ca8/README.md#import-external-event-targets",
+          "https://github.com/Chain-Frost/ryan-crossings/blob/c8bcd6cc55f1c568bff05752be8ee2985f188ca8/src/ryan_crossings/functions/culvert/event_import.py#L34-L102"
+        ]
+      },
       "numerical_regression": {
         "status": "supported",
         "scope": "Tests verify canonical and declared discharge equivalence, original unit retention, and rejection of ambiguous CSV rows and dimensionally incompatible units.",
